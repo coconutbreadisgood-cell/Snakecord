@@ -5,6 +5,7 @@ import { GroupWork, AddCircleOutline, Forum } from '@material-ui/icons';
 import { List, Tooltip, IconButton, Badge } from '@material-ui/core';
 import { changeServer, changeView } from '../../actions';
 import { StoreState } from '../../reducers';
+import { friends } from '../../lib/friends';
 import { getDmState, onDmChange, showDms } from '../../lib/dm';
 
 interface ServerListProps {
@@ -41,12 +42,14 @@ export default function ServerList(props: ServerListProps) {
     if (callBack !== undefined) callBack();
   };
 
+  const requests = friends.useValue().list.filter(f => f.incoming && !f.accepted).length;
+
   return (
     <div className="servers-container">
       <List>
         <Tooltip title="Private messages" key="dms" placement="right" className="tooltip">
           <IconButton className="home-icon" aria-label="Private messages" onClick={showDms}>
-            <Badge badgeContent={unread} color="secondary">
+            <Badge badgeContent={unread + requests} color="secondary">
               <Forum />
             </Badge>
           </IconButton>

@@ -5,8 +5,10 @@ import { createMuiTheme } from '@material-ui/core/styles';
 import { ThemeProvider } from '@material-ui/styles';
 
 import './App.css';
+import './theme.css';
 import Dashboard from '../Dashboard/Dashboard';
 import Auth from '../Auth/Auth';
+import Builder from '../Builder/Builder';
 import { signIn } from '../../actions';
 import { supabase } from '../../lib/supabase';
 import createHashHistory from '../../history';
@@ -46,6 +48,7 @@ function App() {
         <Route path="/dashboard" exact component={Dashboard} />
         <Route path="/" exact component={Auth} />
       </HashRouter>
+      <Builder />
     </ThemeProvider>
   );
 }

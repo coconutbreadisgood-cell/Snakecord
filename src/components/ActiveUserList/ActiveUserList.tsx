@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { List, ListItem, ListItemAvatar, Avatar, ListItemText, Popover } from '@material-ui/core';
+import { List, ListItem, ListItemAvatar, ListItemText, Popover } from '@material-ui/core';
 import { useSelector } from 'react-redux';
 import UserInfo from '../UserInfo/UserInfo';
+import UserAvatar, { UserName } from '../Profile/UserAvatar';
 import { StoreState } from '../../reducers';
 
 export default function ActiveUserList() {
@@ -33,11 +34,11 @@ export default function ActiveUserList() {
           return (
             <ListItem button className="user-list-item" onClick={e => handleUserClick(e, user.user_name)}>
               <ListItemAvatar className="message-user-icon">
-                <Avatar>
-                  <img src={process.env.PUBLIC_URL + '/user.png'} alt="user icon" height="48" />
-                </Avatar>
+                <UserAvatar userName={user.user_name} />
               </ListItemAvatar>
-              <ListItemText>{user.user_name}</ListItemText>
+              <ListItemText>
+                <UserName userName={user.user_name} />
+              </ListItemText>
             </ListItem>
           );
         })}

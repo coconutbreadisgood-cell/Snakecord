@@ -1,49 +1,45 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { Card, Typography, makeStyles, Button } from '@material-ui/core';
-import { openDmByName } from '../../lib/dm';
+import { Typography, Button } from '@material-ui/core';
 
-const useStyle = makeStyles(theme => ({
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
-    alignItems: 'center',
-    textAlign: 'center',
-    width: 250,
-    background: '#2f3136'
-  },
-  cardHeader: {
-    background: '#202225',
-    width: '100%'
-  },
-  image: {
-    marginTop: '1em',
-    marginBottom: '8px'
-  }
-}));
+import { openDmByName } from '../../lib/dm';
+import { callByName } from '../../lib/call';
+import { safeUrl } from '../../lib/profiles';
+import UserAvatar, { UserName, ProfileEffect, useProfile } from '../Profile/UserAvatar';
 
 export default function UserInfo(props) {
   const { userName, setUserInfoVisible } = props;
   const me = useSelector(state => state.user.userName);
-  const classes = useStyle();
+  const card = useProfile(userName);
+  const profile = (card && card.profile) || {};
+  const banner = safeUrl(profile.banner);
+
+  const act = action => {
+    setUserInfoVisible(false);
+    void action(userName);
+  };
 
   return (
-    <Card className={classes.card}>
-      <div className={classes.cardHeader}>
-        <img src={process.env.PUBLIC_URL + "/user.png"} alt="user-icon" className={classes.image} />
-        <Typography variant='body1' gutterBottom>{userName}</Typography>
+    <div className="profile-card">
+      <div
+        className="profile-banner"
+        style={{ backgroundColor: profile.color || 'var(--sc-accent)', backgroundImage: banner ? `url("${banner}")` : undefined }}
+      />
+      <div className="profile-body">
+        <UserAvatar userName={userName} size={68} />
+        <Typography variant="h6">
+          <UserName userName={userName} />
+        </Typography>
+        <Typography variant="body2" gutterBottom>{profile.bio}</Typography>
+        {userName !== me && (
+          <React.Fragment>
+            <Button onClick={() => act(openDmByName)}>Message</Button>
+            <Button onClick={() => act(name => callByName(name, false))}>Call</Button>
+            <Button onClick={() => act(name => callByName(name, true))}>Video</Button>
+          </React.Fragment>
+        )}
       </div>
-      {userName !== me && (
-        <Button
-          onClick={() => {
-            setUserInfoVisible(false);
-            void openDmByName(userName);
-          }}
-        >
-          Message
-        </Button>
-      )}
-    </Card>
-  )
+      <ProfileEffect effect={profile.effect} />
+    </div>
+  );
 }

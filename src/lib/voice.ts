@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { openMic } from './mic';
+import { load, save } from './store';
 import { attachMusic, resetMusic } from './music';
 
 /**
@@ -42,6 +44,18 @@ const setState = (next: Partial<VoiceState>) => {
 
 export const getVoiceState = () => state;
 
+// How loud each person is for you only
+export const getVolume = (userId: string): number => {
+  const value = load('snakecord-volumes', {})[userId];
+  return typeof value === 'number' ? value : 1;
+};
+
+export const setVolume = (userId: string, volume: number) => {
+  save('snakecord-volumes', { ...load('snakecord-volumes', {}), [userId]: volume });
+  if (peers[userId]) peers[userId].audio.volume = volume;
+  setState({});
+};
+
 export const onVoiceChange = (listener: (s: VoiceState) => void) => {
   listeners.push(listener);
   return () => {
@@ -76,9 +90,9 @@ export const joinVoice = async (channelId: string, me: VoiceUser) => {
 
   let media: MediaStream;
   try {
-    media = await navigator.mediaDevices.getUserMedia({ audio: true });
+    media = await openMic();
   } catch (err) {
-    if (thisAttempt === attempt) setState({ channelId: '', error: 'Allow microphone access to join voice' });
+    if (thisAttempt === attempt) setState({ channelId: '', error: /Voice changers/.test((err as any).message) ? (err as any).message : 'Allow microphone access to join voice' });
     return;
   }
   // The user left or switched channels while the browser was asking
@@ -101,6 +115,7 @@ export const joinVoice = async (channelId: string, me: VoiceUser) => {
     const pc: any = new RTCPeerConnection(config);
     const audio = new Audio();
     audio.autoplay = true;
+    audio.volume = getVolume(userId);
     media.getTracks().forEach(track => pc.addTrack(track, media));
     pc.onicecandidate = (event: any) => {
       if (event.candidate) send(userId, { ice: event.candidate.toJSON() });

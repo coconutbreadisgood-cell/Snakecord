@@ -5,6 +5,7 @@ import TextareaAutosize from '@material-ui/core/TextareaAutosize';
 import 'emoji-mart/css/emoji-mart.css';
 import { Picker } from 'emoji-mart';
 import SmileyFace from '@material-ui/icons/SentimentVerySatisfied';
+import GifPicker from '../Gif/GifPicker';
 import { StoreState } from '../../reducers';
 import { sendMessage, sendPrivateMessage } from '../../actions';
 import { SendMessageData, SendPrivateMessageData } from '../../actions/types';
@@ -19,6 +20,7 @@ export default function SendMessage() {
   const [chatMessage, setChatMessage] = useState('');
   const [emojiMenuVisible, setEmojiMenuVisible] = useState(false);
   const [placeholderTitle, setPlaceholderTitle] = useState('');
+  const [gifOpen, setGifOpen] = useState(false);
 
   // Check active view to determine where we send our messages
   useEffect(() => {
@@ -103,6 +105,14 @@ export default function SendMessage() {
           value={chatMessage}
           onChange={e => handleOnChange(e)}
           onKeyPress={e => handleKeyPress(e)}
+        />
+        <button type="button" className="gif-button" onClick={() => activeChannel && setGifOpen(true)}>
+          GIF
+        </button>
+        <GifPicker
+          open={gifOpen}
+          onClose={() => setGifOpen(false)}
+          onPick={msg => dispatch(sendMessage({ server: activeServer, channel: activeChannel, from: userName, msg, type: 'channelMessage' }))}
         />
         <SmileyFace className="send-message-emoji-button" onClick={() => setEmojiMenuVisible(!emojiMenuVisible)} />
       </div>

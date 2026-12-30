@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { startFriends, stopFriends } from './friends';
+import { hangUp, onCallSignal, setCallUser } from './call';
 
 /**
  * Peer-to-peer direct messages. Text goes over a WebRTC data channel between
@@ -198,6 +200,14 @@ const connect = async (userId: string) => {
 const onSignal = async (row: any) => {
   if (row.to_id !== me) return;
   const from = row.from_id;
+  if (row.payload.kind === 'call') {
+    void supabase
+      .from('dm_signals')
+      .delete()
+      .eq('id', row.id)
+      .then(() => undefined);
+    return void onCallSignal(from, row.payload).catch(e => console.log(e));
+  }
   const { cid, type, sdp } = row.payload;
   void supabase
     .from('dm_signals')
@@ -229,7 +239,10 @@ const retryUnsent = () =>
     .forEach(userId => void connect(userId).catch(e => console.log(e)));
 
 export const stopDm = () => {
+  hangUp();
+  stopFriends();
   me = '';
+  setCallUser('');
   clearInterval(retry);
   Object.keys(peers).forEach(closePeer);
   if (inbox) void supabase.removeChannel(inbox);
@@ -240,6 +253,8 @@ export const stopDm = () => {
 export const startDm = async (userId: string) => {
   stopDm();
   me = userId;
+  setCallUser(userId);
+  startFriends(userId);
   let conversations = {};
   try {
     conversations = JSON.parse(localStorage.getItem(storageKey()) || '{}');

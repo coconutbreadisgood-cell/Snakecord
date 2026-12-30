@@ -4,7 +4,6 @@ import {
   List,
   ListItem,
   ListItemAvatar,
-  Avatar,
   ListItemText,
   Fade,
   Popover,
@@ -13,6 +12,8 @@ import {
 import moment from 'moment';
 import DomPurify from 'dompurify';
 //import Code from 'react-code-prettify';
+import UserAvatar, { UserName } from '../Profile/UserAvatar';
+import { isMediaUrl } from '../../lib/gif';
 import UserInfo from '../UserInfo/UserInfo';
 import { StoreState } from '../../reducers';
 
@@ -157,20 +158,13 @@ export default function Messages() {
                   <Fade in={true} timeout={500}>
                     <ListItem className="message" key={i}>
                       <ListItemAvatar className="message-user-icon">
-                        <Avatar>
-                          <img
-                            onClick={e => handleUserClick(e, message.from)}
-                            src={process.env.PUBLIC_URL + '/user.png'}
-                            alt="user icon"
-                            height="48"
-                          />
-                        </Avatar>
+                        <UserAvatar userName={message.from} size={44} onClick={e => handleUserClick(e, message.from)} />
                       </ListItemAvatar>
                       {isTextCodeBlock(message.msg) ? (
                         <ListItemText
                           primary={
                             <div className="message-user" onClick={e => handleUserClick(e, message.from)}>
-                              {message.from.toLowerCase()}
+                              <UserName userName={message.from} />
                               <div className="message-date">{` - ${moment(message.date).format('LLL')}`}</div>
                             </div>
                           }
@@ -185,11 +179,13 @@ export default function Messages() {
                         <ListItemText
                           primary={
                             <div className="message-user" onClick={e => handleUserClick(e, message.from)}>
-                              {message.from.toLowerCase()}
+                              <UserName userName={message.from} />
                               <div className="message-date">{` - ${moment(message.date).format('LLL')}`}</div>
                             </div>
                           }
-                          secondary={message.msg}
+                          secondary={
+                            isMediaUrl(message.msg) ? <img className="chat-media" src={message.msg} alt="GIF" /> : message.msg
+                          }
                           className="message-text"
                         />
                       )}

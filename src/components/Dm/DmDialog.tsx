@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Dialog, DialogTitle, DialogContent, List, ListItem, ListItemText, TextField, Button, Typography } from '@material-ui/core';
 
+import FriendList from './FriendList';
+import GifPicker from '../Gif/GifPicker';
+import { isMediaUrl } from '../../lib/gif';
+import { startCall } from '../../lib/call';
 import { getDmState, hideDms, onDmChange, openDm, sendDm, showDms } from '../../lib/dm';
 
 export default function DmDialog() {
   const [dm, setDm] = useState(getDmState());
   const [text, setText] = useState('');
+  const [gifOpen, setGifOpen] = useState(false);
 
   useEffect(() => onDmChange(setDm), []);
 
@@ -28,12 +33,15 @@ export default function DmDialog() {
         {conversation ? (
           <React.Fragment>
             <Button onClick={showDms}>Back</Button> {conversation.name}
+            <Button onClick={() => { hideDms(); void startCall(dm.active, conversation.name, false); }}>Call</Button>
+            <Button onClick={() => { hideDms(); void startCall(dm.active, conversation.name, true); }}>Video</Button>
           </React.Fragment>
         ) : (
           'Private messages'
         )}
       </DialogTitle>
       <DialogContent>
+        {!conversation && <FriendList />}
         {!conversation && (
           <List>
             {Object.keys(dm.conversations).map(userId => (
@@ -45,7 +53,7 @@ export default function DmDialog() {
               </ListItem>
             ))}
             {!Object.keys(dm.conversations).length && (
-              <Typography>Click someone in the member list, then press Message.</Typography>
+              <Typography>Add a friend, or click someone in the member list and press Message.</Typography>
             )}
           </List>
         )}
@@ -54,7 +62,7 @@ export default function DmDialog() {
             <div className="dm-messages">
               {conversation.messages.map(m => (
                 <div key={m.id} className={m.mine ? 'dm-message mine' : 'dm-message'}>
-                  <div className="dm-bubble">{m.text}</div>
+                  <div className="dm-bubble">{isMediaUrl(m.text) ? <img className="chat-media" src={m.text} alt="GIF" /> : m.text}</div>
                   {m.mine && m.status !== 'sent' && (
                     <Typography variant="caption">
                       {m.status === 'sending' ? 'Sending...' : 'Waiting until you are both online'}
@@ -74,6 +82,8 @@ export default function DmDialog() {
               autoFocus
               fullWidth
             />
+            <Button onClick={() => setGifOpen(true)}>GIF</Button>
+            <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={url => sendDm(dm.active, url)} />
             <Typography variant="caption">Sent directly between your browsers. History stays on this device.</Typography>
           </React.Fragment>
         )}

@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Person, MoreVert, Settings } from '@material-ui/icons';
+import { MoreVert, Settings } from '@material-ui/icons';
 import {
   List,
   ListItem,
   ListItemAvatar,
-  Avatar,
   Tooltip,
   IconButton,
   Typography,
@@ -17,8 +16,10 @@ import {
 import { changeChannel, signOut } from '../../actions';
 import { useSelector, useDispatch } from 'react-redux';
 import { getInviteCode, isServerAdmin } from '../../lib/api';
-import { getVoiceState, joinVoice, leaveVoice, onVoiceChange } from '../../lib/voice';
+import { getVoiceState, getVolume, joinVoice, leaveVoice, onVoiceChange, setVolume } from '../../lib/voice';
 import { StoreState } from '../../reducers';
+import { ui } from '../../lib/store';
+import UserAvatar, { UserName } from '../Profile/UserAvatar';
 
 interface ChannelListProps {
   setDrawerVisible?: (drawerVisible: boolean) => void;
@@ -44,7 +45,6 @@ export default function ChannelList(props: ChannelListProps) {
   const [channelAnchorEl, setChannelAnchorEl] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [voice, setVoice] = useState(getVoiceState());
-  const [settingsAnchorEl, setSettingsAnchorEl] = useState(null as HTMLElement | null);
 
   useEffect(() => onVoiceChange(setVoice), []);
 
@@ -166,10 +166,22 @@ export default function ChannelList(props: ChannelListProps) {
               <div>
                 {voice.users.map(member => (
                   <div className="user-voice-item" key={member.userId}>
-                    <div className="user-voice-avatar">
-                      <img src={process.env.PUBLIC_URL + '/user.png'} alt="user icon" height="38" />
+                    <UserAvatar userName={member.userName} size={32} />
+                    <div className="user-voice-name">
+                      <UserName userName={member.userName} />
                     </div>
-                    <div className="user-voice-name">{member.userName}</div>
+                    {member.userId !== user.userId && (
+                      <input
+                        type="range"
+                        className="voice-volume"
+                        title={`Volume of ${member.userName} (left = muted)`}
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={getVolume(member.userId)}
+                        onChange={e => setVolume(member.userId, Number(e.target.value))}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -186,34 +198,16 @@ export default function ChannelList(props: ChannelListProps) {
         )}
         <ListItem className="user-info">
           <ListItemAvatar>
-            <Avatar>
-              <Person />
-            </Avatar>
+            <UserAvatar userName={user.userName} />
           </ListItemAvatar>
           <ListItemText primary={user.userName} />
-          <IconButton aria-label="Settings" onClick={e => setSettingsAnchorEl(e.currentTarget)}>
+          <IconButton aria-label="Settings" onClick={() => ui.set({ settingsOpen: true })}>
             <Settings />
           </IconButton>
           <Button onClick={handleSignOut}>Sign out</Button>
         </ListItem>
       </div>
 
-      <Menu
-        id="user-settings-menu"
-        anchorEl={settingsAnchorEl}
-        open={Boolean(settingsAnchorEl)}
-        onClose={() => setSettingsAnchorEl(null)}
-      >
-        <MenuItem
-          component="a"
-          href="https://github.com/coconutbreadisgood-cell/Snakecord"
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => setSettingsAnchorEl(null)}
-        >
-          Source code on GitHub
-        </MenuItem>
-      </Menu>
 
       <Menu
         id="server-settings-menu"

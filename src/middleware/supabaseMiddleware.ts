@@ -5,6 +5,7 @@ import { loadUserData } from '../actions';
 import { getCurrentUserId, keyToId, supabase } from '../lib/supabase';
 import { leaveVoice } from '../lib/voice';
 import { startDm, stopDm } from '../lib/dm';
+import { forgetProfiles, putUser } from '../lib/profiles';
 
 /**
  * Sends messages, and listens over Supabase Realtime for new messages and for
@@ -64,6 +65,7 @@ export const supabaseMiddleware = () => {
       ['channels', 'guilds', 'guild_members'].forEach(table => {
         channel.on('postgres_changes', { event: '*', schema: 'public', table }, reload);
       });
+      channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'users' }, (p: any) => putUser(p.new));
       live = channel.subscribe();
       await startDm(userId);
     };
@@ -92,6 +94,7 @@ export const supabaseMiddleware = () => {
         stop();
         leaveVoice();
         stopDm();
+        forgetProfiles();
         void supabase.auth.signOut();
       }
 
