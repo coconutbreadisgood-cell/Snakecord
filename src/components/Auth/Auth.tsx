@@ -15,7 +15,7 @@ import {
   Checkbox
 } from '@material-ui/core';
 import { GroupAdd, Person, ArrowBack } from '@material-ui/icons';
-import axios from '../Api/api';
+import { supabase, usernameToEmail } from '../../lib/supabase';
 
 import createHashHistory from '../../history';
 import { signIn } from '../../actions';
@@ -95,53 +95,68 @@ export default function Auth() {
   // Handles creation of account and calls sign in action
   const handleCreateAccount = async (userName: string, userPass: string) => {
     try {
-      // encode username and userpass - it may have # $ & + ,  / : ; = ? @ [ ]
-      userName = encodeURIComponent(userName);
-      userPass = encodeURIComponent(userPass);
-      setTimeout(() => {
-        setServerIdle(true);
-      }, 2000);
-      const response = await axios.post(`/user/create?userName=${userName}&userPass=${userPass}`);
-      setServerIdle(false);
-      if (rememberMe) {
-        localStorage.setItem('user', JSON.stringify(response.data));
+      setServerIdle(true);
+      const { data, error } = await supabase.auth.signUp({
+        email: usernameToEmail(userName),
+        password: userPass
+      });
+      if (error) throw error;
+
+      const userId = data.user && data.user.id;
+      if (!userId) {
+        throw new Error('Account created — confirm your email, then log in.');
       }
-      dispatch(signIn(response.data));
+
+      const { error: profileError } = await supabase
+        .from('users')
+        .insert({ id: userId, username: userName, avatar_url: '' });
+      if (profileError && profileError.code !== '23505') throw profileError;
+
+      const user = { userId, userName };
+      if (rememberMe) {
+        localStorage.setItem('user', JSON.stringify(user));
+      }
+      dispatch(signIn(user));
       createHashHistory.push('/dashboard');
     } catch (err) {
-      const errorData = err.response.data;
-      if (errorData) {
-        setUserNameError(true);
-        setUserNameErrorMsg(errorData);
-      }
+      setUserNameError(true);
+      setUserNameErrorMsg((err as any).message || 'Could not create account');
+    } finally {
+      setServerIdle(false);
     }
   };
 
   // Handles login of account and calls sign in action
   const handleLoginAccount = async (userName: string, userPass: string) => {
-    // encode username and userpass - it may have # $ & + ,  / : ; = ? @ [ ]
-    userName = encodeURIComponent(userName);
-    userPass = encodeURIComponent(userPass);
-
     try {
-      setTimeout(() => {
-        setServerIdle(true);
-      }, 2000);
-      const response = await axios.get(`/user/login?userName=${userName}&userPass=${userPass}`);
-      setServerIdle(false);
+      setServerIdle(true);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: usernameToEmail(userName),
+        password: userPass
+      });
+      if (error) throw error;
+
+      const userId = data.user.id;
+      const { data: profile } = await supabase
+        .from('users')
+        .select('username')
+        .eq('id', userId)
+        .maybeSingle();
+
+      const user = { userId, userName: (profile && profile.username) || userName };
       if (rememberMe) {
-        localStorage.setItem('user', JSON.stringify(response.data));
+        localStorage.setItem('user', JSON.stringify(user));
       }
-      dispatch(signIn(response.data));
+      dispatch(signIn(user));
       createHashHistory.push('/dashboard');
     } catch (err) {
-      const errorData = err.response.data;
-      if (errorData) {
-        setUserNameError(true);
-        setUserNameErrorMsg(errorData);
-        setUserPassError(true);
-        setUserPassErrorMsg(errorData);
-      }
+      const message = (err as any).message || 'Invalid username or password';
+      setUserNameError(true);
+      setUserNameErrorMsg(message);
+      setUserPassError(true);
+      setUserPassErrorMsg(message);
+    } finally {
+      setServerIdle(false);
     }
   };
 

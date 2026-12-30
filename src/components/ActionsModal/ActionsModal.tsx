@@ -13,7 +13,15 @@ import {
   Grid
 } from '@material-ui/core';
 import { GroupAdd, AddToQueue } from '@material-ui/icons';
-import axios from '../Api/api';
+import {
+  createServer,
+  joinServer,
+  renameServer,
+  deleteServer,
+  createChannel,
+  renameChannel,
+  deleteChannel
+} from '../../lib/api';
 
 import { addChannel, addServer } from '../../actions';
 import { StoreState } from '../../reducers';
@@ -63,86 +71,76 @@ export default function ActionsModal(props: ActionsModalProps) {
   // Method to handle creation of servers
   const handleCreateServer = async (serverName: string, userId: string) => {
     try {
-      const response = await axios.post(`/server/create?serverName=${serverName}&userId=${userId}`);
-      dispatch(addServer(response.data));
-      const message = `Server ${response.data.server.split('-')[0]} with ID ${
-        response.data.server.split('-')[1]
+      const response = await createServer(serverName, userId);
+      dispatch(addServer(response));
+      const message = `Server ${response.server.split('-')[0]} with ID ${
+        response.server.split('-')[1]
       } created`;
       handleSnackMessage(message, false);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 
   // Method to handle joining of servers
   const handleJoinServer = async (serverId: string, userId: string) => {
     try {
-      const response = await axios.post(`/server/join?serverId=${serverId}&userId=${userId}`);
-      handleSnackMessage(response.data, true);
+      const response = await joinServer(serverId, userId);
+      handleSnackMessage(response, true);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 
   // Method to handle renaming of servers
   const handleRenameServer = async (serverName: string, serverId: string) => {
     try {
-      const response = await axios.post(
-        `/server/rename?serverName=${serverName}&serverId=${serverId}&userId=${userId}`
-      );
-      handleSnackMessage(response.data, true);
+      const response = await renameServer(serverName, serverId);
+      handleSnackMessage(response, true);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 
   // Method to handle deleting servers
   const handleDeleteServer = async (serverId: string, userId: string) => {
     try {
-      const response = await axios.delete(`/server/delete?serverId=${serverId}&userId=${userId}`);
-      handleSnackMessage(response.data, true);
+      const response = await deleteServer(serverId);
+      handleSnackMessage(response, true);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 
   // Method to handle creation of channels
   const handleCreateChannel = async (channelName: string, server: string) => {
     try {
-      const response = await axios.post(`/channel/create?channelName=${channelName}&server=${server}&userId=${userId}`);
-      dispatch(addChannel(response.data));
-      const message = `Server ${response.data.channel.split('-')[0]} with ID ${response.data.channel.split(
-        '-'[1]
-      )} created`;
+      const response = await createChannel(channelName, server, userId);
+      dispatch(addChannel(response));
+      const message = `Channel ${response.channel.split('-')[0]} created`;
       handleSnackMessage(message, false);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 
   // Method to handle renaming of channels
   const handleRenameChannel = async (channelName: string, channelId: string) => {
     try {
-      const response = await axios.post(
-        `/channel/rename?channelName=${channelName}&channelId=${channelId}&serverId=${
-          activeServer.split('-')[1]
-        }&userId=${userId}`
-      );
-      handleSnackMessage(response.data, true);
+      const response = await renameChannel(channelName, channelId);
+      handleSnackMessage(response, true);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 
   // Method to handle deleting of channels
   const handleDeleteChannel = async (channelName: string, channelId: string) => {
     try {
-      const response = await axios.delete(
-        `/channel/delete?channelId=${channelId}&serverId=${activeServer.split('-')[1]}&userId=${userId}`
-      );
-      handleSnackMessage(response.data, true);
+      const response = await deleteChannel(channelId);
+      handleSnackMessage(response, true);
     } catch (err) {
-      handleSnackMessage(err.response.data, false);
+      handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
   };
 

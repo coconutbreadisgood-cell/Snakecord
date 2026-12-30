@@ -8,26 +8,41 @@ import './App.css';
 import Dashboard from '../Dashboard/Dashboard';
 import Auth from '../Auth/Auth';
 import { signIn } from '../../actions';
+import { supabase } from '../../lib/supabase';
 import createHashHistory from '../../history';
 
 function App() {
   // Dispatch
   const dispatch = useDispatch();
 
-  // Check local storage if have login info
-  // Dispatch sign in action with our userId and redirect to dashboard
-  const checkLocalStorageAuth = () => {
-    let user = JSON.parse(localStorage.getItem('user')!);
-    if (user) {
-      dispatch(signIn(user));
+  // Restore the Supabase session on load, then pull the profile row so the
+  // dashboard knows the username.
+  React.useEffect(() => {
+    const restoreSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      const session = data.session;
+      if (!session) return;
+
+      const { data: profile } = await supabase
+        .from('users')
+        .select('username')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      dispatch(
+        signIn({
+          userId: session.user.id,
+          userName: (profile && profile.username) || session.user.email || 'user'
+        })
+      );
       createHashHistory.push('/dashboard');
-    }
-  };
+    };
+    void restoreSession();
+  }, [dispatch]);
 
   return (
     <ThemeProvider theme={theme}>
       <HashRouter>
-        {checkLocalStorageAuth()}
         <Route path="/dashboard" exact component={Dashboard} />
         <Route path="/" exact component={Auth} />
       </HashRouter>

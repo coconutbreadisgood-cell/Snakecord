@@ -6,11 +6,9 @@ import thunk from 'redux-thunk';
 import reducers from './reducers';
 import { composeWithDevTools } from 'redux-devtools-extension';
 import { createStore, applyMiddleware } from 'redux';
-import { socketMiddleware } from './middleware/socketMiddleware';
+import { supabaseMiddleware } from './middleware/supabaseMiddleware';
 
-const baseUrl = process.env.NODE_ENV === 'development' ? 'http://localhost:3001' : process.env.REACT_APP_API_URL;
-
-const store = createStore(reducers, composeWithDevTools(applyMiddleware(thunk, socketMiddleware(baseUrl || ''))));
+const store = createStore(reducers, composeWithDevTools(applyMiddleware(thunk, supabaseMiddleware())));
 
 ReactDOM.render(
   <Provider store={store}>

@@ -23,7 +23,7 @@ import {
   clearVoiceConnection
 } from '../../actions';
 import { useSelector, useDispatch } from 'react-redux';
-import axios from '../Api/api';
+import { isServerAdmin } from '../../lib/api';
 import { StoreState } from '../../reducers';
 import { connect } from 'http2';
 
@@ -63,8 +63,8 @@ export default function ChannelList(props: ChannelListProps) {
     // Gets the status if we are admin of current server (allows us to change server settings)
     async function getAdmin() {
       let serverId = activeServer.split('-')[1];
-      const response = await axios.get(`/server/admin?serverId=${serverId}&userId=${user.userId}`);
-      setIsAdmin(response.data);
+      const response = await isServerAdmin(serverId, user.userId);
+      setIsAdmin(response);
     }
 
     getAdmin();

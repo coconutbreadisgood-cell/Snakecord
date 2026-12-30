@@ -1,5 +1,5 @@
-import axios from '../components/Api/api';
 import { ThunkDispatch } from 'redux-thunk';
+import { supabase, toKey } from '../lib/supabase';
 import { AnyAction } from 'redux';
 
 import {
@@ -120,8 +120,17 @@ export const addServer = (server: AddServerData): AddServerAction => ({
 
 // Get active user list in given server
 export const updateActiveUserList = (serverId: string) => async (dispatch: ThunkDispatch<{}, {}, AnyAction>) => {
-  const response = await axios.get(`/server/activeusers?serverId=${serverId}`);
-  dispatch({ type: ACTION.UPDATE_ACTIVE_USERS, payload: response.data });
+  const { data: members } = await supabase.from('guild_members').select('member_id').eq('guild_id', serverId);
+  const ids = (members || []).map((m: any) => m.member_id);
+  if (ids.length === 0) {
+    dispatch({ type: ACTION.UPDATE_ACTIVE_USERS, payload: [] });
+    return;
+  }
+  const { data: users } = await supabase.from('users').select('username').in('id', ids);
+  dispatch({
+    type: ACTION.UPDATE_ACTIVE_USERS,
+    payload: (users || []).map((u: any) => ({ user_name: u.username }))
+  });
 };
 
 // Action creator to update active state (socket middleware)
@@ -154,13 +163,68 @@ export const changePMUser = (user: string): ChangePmUserAction => ({
   payload: user
 });
 
-// Loads user Data. Gets all Servers + Channel History
+// Loads user Data. Gets all Servers + Channel History straight from Supabase
 export const loadUserData = (userId: string) => async (dispatch: ThunkDispatch<{}, {}, AnyAction>) => {
-  let url = `/user/data?userId=${userId}`;
-  const res = await axios.get<LoadInitialData>(url);
-  // get active user list for first server
-  dispatch(updateActiveUserList(Object.keys(res.data.servers)[0].split('-')[1]));
-  dispatch<LoadUserDataAction>({ type: ACTION.GET_INITIAL_DATA, payload: res.data });
+  const { data: memberships } = await supabase.from('guild_members').select('guild_id').eq('member_id', userId);
+  const { data: ownedGuilds } = await supabase.from('guilds').select('id').eq('owner_id', userId);
+
+  const guildIds = Array.from(
+    new Set([
+      ...(memberships || []).map((m: any) => m.guild_id),
+      ...(ownedGuilds || []).map((g: any) => g.id)
+    ])
+  );
+
+  const data: LoadInitialData = { servers: {}, privateMessages: {} } as LoadInitialData;
+
+  if (guildIds.length > 0) {
+    const { data: guilds } = await supabase.from('guilds').select('id, name').in('id', guildIds);
+    const { data: channels } = await supabase
+      .from('channels')
+      .select('id, guild_id, name')
+      .in('guild_id', guildIds)
+      .order('created_at', { ascending: true });
+
+    const channelIds = (channels || []).map((c: any) => c.id);
+    const { data: messages } = channelIds.length
+      ? await supabase
+          .from('messages')
+          .select('id, channel_id, author_id, content, created_at')
+          .in('channel_id', channelIds)
+          .order('created_at', { ascending: true })
+          .limit(500)
+      : { data: [] as any[] };
+
+    const { data: users } = await supabase.from('users').select('id, username');
+    const nameById = new Map((users || []).map((u: any) => [u.id, u.username]));
+
+    (guilds || []).forEach((guild: any) => {
+      const serverKey = toKey(guild.name, guild.id);
+      const serverChannels: { [channelName: string]: any[] } = {};
+
+      (channels || [])
+        .filter((c: any) => c.guild_id === guild.id)
+        .forEach((channel: any) => {
+          serverChannels[toKey(channel.name, channel.id)] = (messages || [])
+            .filter((m: any) => m.channel_id === channel.id)
+            .map((m: any) => ({
+              from: nameById.get(m.author_id) || 'unknown',
+              to: '',
+              msg: m.content,
+              date: new Date(m.created_at)
+            }));
+        });
+
+      data.servers[serverKey] = { channels: serverChannels };
+    });
+  }
+
+  const firstServer = Object.keys(data.servers)[0];
+  if (firstServer) {
+    const firstServerId = firstServer.split('-')[1];
+    if (firstServerId) dispatch(updateActiveUserList(firstServerId));
+  }
+  dispatch<LoadUserDataAction>({ type: ACTION.GET_INITIAL_DATA, payload: data });
 };
 
 // On sign in

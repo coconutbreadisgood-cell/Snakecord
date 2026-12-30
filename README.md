@@ -1,42 +1,63 @@
-# React Discord Clone
+# Snakecord
 
-> Functional Discord Clone written in Typescript using React, Socket IO, NodeJS, Express and MySQL
+A Discord-style chat app for two people, running on Supabase's free tier.
 
-** This project is NOT maintained, and does not reflect my current work **
-- This project was created as a learning experience in 2018
-- Not maintained, and backend no longer hosted anymore
+Snakecord is a fork of [ericellb/React-Discord-Clone](https://github.com/ericellb/React-Discord-Clone),
+which is licensed under the GNU General Public License v3.0. Snakecord inherits
+that license, so this repository is its published source — see `LICENSE`.
 
-~~View the live verison at -> http://ericellb.github.io/React-Discord-Clone~~
+## What changed from upstream
 
-~~Check out the backend code! -> https://github.com/ericellb/React-Discord-API~~
+Upstream talks to a separate Node + socket.io server over REST. That server is
+gone. Everything now runs on Supabase:
 
-Originally started as a simple chatting application to test my Frontend + Backend skills, magically turned into a Discord Clone.
+| Concern | Where it lives now |
+| --- | --- |
+| Client | `src/lib/supabase.ts` — Supabase client, row types, `name-id` key helpers |
+| Auth | `src/components/Auth/Auth.tsx` — Supabase email/password auth, username mapped to a synthetic email |
+| Message history | `src/actions/index.ts` — `loadUserData` builds the same state shape from Postgres |
+| Live messages | `src/middleware/supabaseMiddleware.ts` — inserts on send, `postgres_changes` on receive |
+| Voice signalling | same middleware, over Supabase Realtime broadcast |
+| Server / channel admin | `src/lib/api.ts` — replaces the old REST endpoints |
 
-![layout image](public/app.png)
+`socketMiddleware.ts` and `src/components/Api/api.ts` were deleted.
 
+## Database
 
-## Features
+Schema lives in Supabase, not in this repo. Tables: `users`, `guilds`,
+`guild_members`, `channels`, `messages`, all with row-level security limiting
+reads and writes to members of the guild.
 
-Implemented Features
+## Environment
 
-- [x] Real time messaging using Socket IO
-- [x] Local Authentication
-- [x] Loads User Data upon login (Servers, Channels, Private Messages)
-- [x] Creation and Joining Servers
-- [x] Creation of Channels in a Server
-- [x] Server Settings (Change name and delete)
-- [x] Channel Settings (Change name and delete)
-- [x] Persistent channel history
-- [x] Pretty Print Code Blocks enclodes in three `
-- [x] Private messaging
-- [x] Timestamps for messages
-- [x] Show current active users in given server
-- [x] Convert to Typescript
-- [x] Voice Chat (Buggy, but main features work)
+Copy `.env.example` to `.env`:
 
+```
+REACT_APP_SUPABASE_URL=https://<project-ref>.supabase.co
+REACT_APP_SUPABASE_ANON_KEY=<anon or publishable key>
+```
 
-## License
+## Run locally
 
-Copyright Eric Ellbogen 2019
+Use Node 16 (see `.nvmrc`); the webpack 4 toolchain does not run on modern Node
+without `NODE_OPTIONS=--openssl-legacy-provider`.
 
-- This project is under the **GNU V3** license. [Find it here](https://github.com/ericellb/React-Discord-Clone/blob/master/LICENSE).
+```
+npm install
+npm start
+```
+
+## Deploy
+
+The build is a static bundle, so any static host works. For Cloudflare Pages:
+
+- build command: `npm run build`
+- output directory: `build`
+- environment variables: the two `REACT_APP_SUPABASE_*` values above
+- `NODE_VERSION`: `16`
+
+## Usernames and hyphens
+
+The UI keys servers and channels as `name-id` and recovers the id with
+`split('-')[1]`, so Snakecord replaces hyphens in server and channel names with
+spaces to keep those keys unambiguous.
