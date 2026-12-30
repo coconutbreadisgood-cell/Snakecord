@@ -17,6 +17,7 @@ gone. Everything now runs on Supabase:
 | Auth | Supabase Auth; a username maps to a made-up email address |
 | Messages and live updates | `src/middleware/supabaseMiddleware.ts` |
 | Voice | `src/lib/voice.ts`: peer-to-peer audio, signalled over Supabase Realtime |
+| Listen-along | `src/lib/music.ts`, `src/components/Music`: synced YouTube embeds |
 | Server and channel management | `src/lib/api.ts` |
 
 `socketMiddleware.ts` and `src/components/Api/api.ts` were deleted.

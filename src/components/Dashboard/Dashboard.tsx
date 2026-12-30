@@ -8,6 +8,7 @@ import Sidebar from '../Sidebar/Sidebar';
 import SendMessage from '../SendMessage/SendMessage';
 import Header from '../Header/Header';
 import Messages from '../Messages/Messages';
+import MusicPlayer from '../Music/MusicPlayer';
 import ActiveUserList from '../ActiveUserList/ActiveUserList';
 import { StoreState } from '../../reducers';
 
@@ -56,6 +57,8 @@ export default function Dashboard() {
         <div className="send-messages-grid">
           <SendMessage />
         </div>
+
+        <MusicPlayer />
       </div>
     </div>
   );

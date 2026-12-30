@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { attachMusic, resetMusic } from './music';
 
 /**
  * Peer-to-peer voice. Supabase Realtime only carries the signalling (who is in
@@ -63,6 +64,7 @@ export const leaveVoice = () => {
   if (stream) stream.getTracks().forEach(track => track.stop());
   room = null;
   stream = null;
+  resetMusic();
   setState({ channelId: '', users: [], error: '' });
 };
 
@@ -116,6 +118,8 @@ export const joinVoice = async (channelId: string, me: VoiceUser) => {
     await pc.setLocalDescription(await pc.createOffer());
     send(userId, { sdp: pc.localDescription });
   };
+
+  attachMusic(channel, me.userId);
 
   channel
     .on('presence', { event: 'sync' }, () => {
