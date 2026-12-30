@@ -9,6 +9,7 @@ import SendMessage from '../SendMessage/SendMessage';
 import Header from '../Header/Header';
 import Messages from '../Messages/Messages';
 import MusicPlayer from '../Music/MusicPlayer';
+import DmDialog from '../Dm/DmDialog';
 import ActiveUserList from '../ActiveUserList/ActiveUserList';
 import { StoreState } from '../../reducers';
 
@@ -59,6 +60,7 @@ export default function Dashboard() {
         </div>
 
         <MusicPlayer />
+        <DmDialog />
       </div>
     </div>
   );

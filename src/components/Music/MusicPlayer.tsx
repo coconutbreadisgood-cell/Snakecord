@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Paper, TextField, Button, Typography } from '@material-ui/core';
+import { Paper, TextField, Button, Typography, List, ListItem, ListItemText } from '@material-ui/core';
 
 import { getVoiceState, onVoiceChange } from '../../lib/voice';
 import {
@@ -9,6 +9,8 @@ import {
   nextTrack,
   onMusicChange,
   parseVideoId,
+  searchSongs,
+  SearchResult,
   togglePlay
 } from '../../lib/music';
 
@@ -33,6 +35,8 @@ export default function MusicPlayer() {
   const [link, setLink] = useState('');
   const [message, setMessage] = useState('');
   const [ready, setReady] = useState(false);
+  const [results, setResults] = useState([] as SearchResult[]);
+  const [searching, setSearching] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const player = useRef<any>(null);
   const loaded = useRef('');
@@ -99,15 +103,33 @@ export default function MusicPlayer() {
 
   if (!voice.channelId) return null;
 
-  const handleAdd = () => {
+  // A link is added straight away; anything else is a search
+  const handleAdd = async () => {
     const videoId = parseVideoId(link);
-    if (!videoId) {
-      setMessage('Paste a YouTube or YouTube Music song link');
+    if (videoId) {
+      setMessage('');
+      setLink('');
+      addTrack(videoId);
       return;
     }
+    if (!link.trim() || searching) return;
+    setSearching(true);
     setMessage('');
+    try {
+      const found = await searchSongs(link.trim());
+      setResults(found);
+      if (!found.length) setMessage('No songs found');
+    } catch (err) {
+      setMessage((err as any).message);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handlePick = (result: SearchResult) => {
+    addTrack(result.videoId, result.title);
+    setResults([]);
     setLink('');
-    addTrack(videoId);
   };
 
   return (
@@ -116,15 +138,33 @@ export default function MusicPlayer() {
       <div className="music-row">
         <TextField
           id="music-link"
-          placeholder="Paste a YouTube link"
+          placeholder="Search a song or paste a link"
           value={link}
           onChange={e => setLink(e.target.value)}
           onKeyPress={e => e.key === 'Enter' && handleAdd()}
           autoComplete="off"
           fullWidth
         />
-        <Button onClick={handleAdd}>Add</Button>
+        <Button onClick={handleAdd} disabled={searching}>
+          {parseVideoId(link) ? 'Add' : 'Search'}
+        </Button>
       </div>
+      {results.length > 0 && (
+        <div className="music-results">
+          <div className="music-row">
+            <Typography variant="caption">Results from YouTube</Typography>
+            <Button onClick={() => setResults([])}>Close</Button>
+          </div>
+          <List dense>
+            {results.map(result => (
+              <ListItem button key={result.videoId} onClick={() => handlePick(result)}>
+                <ListItemText primary={result.title} secondary={result.channel} />
+              </ListItem>
+            ))}
+          </List>
+        </div>
+      )}
+      {track && track.title && <Typography variant="body2">{track.title}</Typography>}
       {track && (
         <div className="music-row">
           <Button onClick={togglePlay}>{music.playing ? 'Pause' : 'Play'}</Button>

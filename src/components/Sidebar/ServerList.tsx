@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { GroupWork, AddCircleOutline } from '@material-ui/icons';
-import { List, Tooltip, IconButton } from '@material-ui/core';
+import { GroupWork, AddCircleOutline, Forum } from '@material-ui/icons';
+import { List, Tooltip, IconButton, Badge } from '@material-ui/core';
 import { changeServer, changeView } from '../../actions';
 import { StoreState } from '../../reducers';
+import { getDmState, onDmChange, showDms } from '../../lib/dm';
 
 interface ServerListProps {
   setModalVisible: (modalVisible: boolean) => void;
@@ -16,6 +17,9 @@ export default function ServerList(props: ServerListProps) {
   const chatStore = useSelector((state: StoreState) => state.chat);
   const servers = Object.keys(chatStore.servers);
   const dispatch = useDispatch();
+  const [dm, setDm] = useState(getDmState());
+  useEffect(() => onDmChange(setDm), []);
+  const unread = Object.keys(dm.conversations).reduce((n, id) => n + dm.conversations[id].unread, 0);
 
   // Get props from parent
   const { setModalVisible, setModalType } = props;
@@ -40,6 +44,15 @@ export default function ServerList(props: ServerListProps) {
   return (
     <div className="servers-container">
       <List>
+        <Tooltip title="Private messages" key="dms" placement="right" className="tooltip">
+          <IconButton className="home-icon" aria-label="Private messages" onClick={showDms}>
+            <Badge badgeContent={unread} color="secondary">
+              <Forum />
+            </Badge>
+          </IconButton>
+        </Tooltip>
+        <div className="menu-seperator" />
+
         {servers.map(server => (
           <Tooltip title={server.split('-')[0]} key={server} placement="right" className="tooltip">
             <IconButton

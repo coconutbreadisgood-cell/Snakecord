@@ -1,5 +1,7 @@
 import React from 'react';
-import { Card, Typography, makeStyles } from '@material-ui/core';
+import { useSelector } from 'react-redux';
+import { Card, Typography, makeStyles, Button } from '@material-ui/core';
+import { openDmByName } from '../../lib/dm';
 
 const useStyle = makeStyles(theme => ({
   card: {
@@ -22,7 +24,8 @@ const useStyle = makeStyles(theme => ({
 }));
 
 export default function UserInfo(props) {
-  const { userName } = props;
+  const { userName, setUserInfoVisible } = props;
+  const me = useSelector(state => state.user.userName);
   const classes = useStyle();
 
   return (
@@ -31,6 +34,16 @@ export default function UserInfo(props) {
         <img src={process.env.PUBLIC_URL + "/user.png"} alt="user-icon" className={classes.image} />
         <Typography variant='body1' gutterBottom>{userName}</Typography>
       </div>
+      {userName !== me && (
+        <Button
+          onClick={() => {
+            setUserInfoVisible(false);
+            void openDmByName(userName);
+          }}
+        >
+          Message
+        </Button>
+      )}
     </Card>
   )
 }

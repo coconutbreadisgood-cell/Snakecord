@@ -4,6 +4,7 @@ import { ACTION } from '../actions/types';
 import { loadUserData } from '../actions';
 import { getCurrentUserId, keyToId, supabase } from '../lib/supabase';
 import { leaveVoice } from '../lib/voice';
+import { startDm, stopDm } from '../lib/dm';
 
 /**
  * Sends messages, and listens over Supabase Realtime for new messages and for
@@ -64,6 +65,7 @@ export const supabaseMiddleware = () => {
         channel.on('postgres_changes', { event: '*', schema: 'public', table }, reload);
       });
       live = channel.subscribe();
+      await startDm(userId);
     };
 
     return (next: any) => (action: AnyAction) => {
@@ -89,6 +91,7 @@ export const supabaseMiddleware = () => {
       if (action.type === ACTION.SIGN_OUT) {
         stop();
         leaveVoice();
+        stopDm();
         void supabase.auth.signOut();
       }
 

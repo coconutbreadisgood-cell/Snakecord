@@ -53,7 +53,7 @@ export default function ActiveUserList() {
           horizontal: 'right'
         }}
       >
-        <UserInfo userName={userName} setUserInfoVisible={setUserInfoVisible} />
+        <UserInfo userName={userName} setUserInfoVisible={handlePopoverClose} />
       </Popover>
     </div>
   );

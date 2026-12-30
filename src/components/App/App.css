@@ -480,3 +480,37 @@ body {
   display: flex;
   align-items: center;
 }
+
+.dm-messages {
+  height: 45vh;
+  overflow-y: auto;
+}
+
+.dm-message {
+  margin-bottom: 8px;
+}
+
+.dm-message.mine {
+  text-align: right;
+}
+
+.dm-bubble {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #36393e;
+  color: white;
+  font-family: Roboto, sans-serif;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+}
+
+.dm-message.mine .dm-bubble {
+  background: #5b6eae;
+}
+
+.music-results {
+  max-height: 220px;
+  overflow-y: auto;
+}

@@ -210,7 +210,7 @@ export default function Messages() {
             horizontal: 'right'
           }}
         >
-          <UserInfo userName={userName} setUserInfoVisible={setUserInfoVisible} />
+          <UserInfo userName={userName} setUserInfoVisible={handlePopoverClose} />
         </Popover>
       </div>
     </React.Fragment>

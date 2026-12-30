@@ -17,6 +17,8 @@ gone. Everything now runs on Supabase:
 | Auth | Supabase Auth; a username maps to a made-up email address |
 | Messages and live updates | `src/middleware/supabaseMiddleware.ts` |
 | Voice | `src/lib/voice.ts`: peer-to-peer audio, signalled over Supabase Realtime |
+| Song search | Edge function `supabase/functions/youtube-search`; needs the secret `YOUTUBE_API_KEY` |
+| Private messages | `src/lib/dm.ts`: peer-to-peer WebRTC, history kept on each device |
 | Listen-along | `src/lib/music.ts`, `src/components/Music`: synced YouTube embeds |
 | Server and channel management | `src/lib/api.ts` |
 
@@ -30,8 +32,6 @@ reads and writes to members of the guild. A database trigger creates profiles an
 sets up new servers, and `join_guild(code)` is the only way to join one.
 
 In Supabase, **Confirm email** must be turned off.
-
-Private messages are not built yet.
 
 ## Environment
 

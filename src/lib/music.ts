@@ -1,3 +1,5 @@
+import { supabase } from './supabase';
+
 /**
  * Listen-along. Everyone in a voice channel plays the same YouTube video in
  * their own browser; only the queue and play position are shared, over the
@@ -7,6 +9,7 @@
 export interface Track {
   key: string;
   videoId: string;
+  title?: string;
 }
 
 export interface MusicState {
@@ -87,8 +90,21 @@ export const parseVideoId = (link: string) => {
   return match ? match[1] : '';
 };
 
-export const addTrack = (videoId: string) => {
-  const track = { key: `${Date.now()}-${Math.random()}`, videoId };
+export interface SearchResult {
+  videoId: string;
+  title: string;
+  channel: string;
+}
+
+export const searchSongs = async (q: string): Promise<SearchResult[]> => {
+  const { data, error } = await supabase.functions.invoke('youtube-search', { body: { q } });
+  if (error) throw new Error('Search is unavailable. Paste a link instead.');
+  if (data.error) throw new Error(data.error);
+  return data.results;
+};
+
+export const addTrack = (videoId: string, title?: string) => {
+  const track = { key: `${Date.now()}-${Math.random()}`, videoId, title };
   if (state.queue.length) change({ queue: [...state.queue, track] });
   else change({ queue: [track], playing: true, position: 0 });
 };
