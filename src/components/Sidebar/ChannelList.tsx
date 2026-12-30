@@ -44,6 +44,7 @@ export default function ChannelList(props: ChannelListProps) {
   const [channelAnchorEl, setChannelAnchorEl] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [voice, setVoice] = useState(getVoiceState());
+  const [settingsAnchorEl, setSettingsAnchorEl] = useState(null as HTMLElement | null);
 
   useEffect(() => onVoiceChange(setVoice), []);
 
@@ -190,9 +191,29 @@ export default function ChannelList(props: ChannelListProps) {
             </Avatar>
           </ListItemAvatar>
           <ListItemText primary={user.userName} />
+          <IconButton aria-label="Settings" onClick={e => setSettingsAnchorEl(e.currentTarget)}>
+            <Settings />
+          </IconButton>
           <Button onClick={handleSignOut}>Sign out</Button>
         </ListItem>
       </div>
+
+      <Menu
+        id="user-settings-menu"
+        anchorEl={settingsAnchorEl}
+        open={Boolean(settingsAnchorEl)}
+        onClose={() => setSettingsAnchorEl(null)}
+      >
+        <MenuItem
+          component="a"
+          href="https://github.com/coconutbreadisgood-cell/Snakecord"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setSettingsAnchorEl(null)}
+        >
+          Source code on GitHub
+        </MenuItem>
+      </Menu>
 
       <Menu
         id="server-settings-menu"
