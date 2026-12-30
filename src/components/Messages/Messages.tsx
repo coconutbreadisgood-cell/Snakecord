@@ -45,7 +45,8 @@ export default function Messages() {
   let messages: MessageList[] = [];
   let messagesLength = 0;
   if (activeView === 'servers') {
-    messages = chatStore.servers[activeServer]['channels'][activeChannel];
+    const server = chatStore.servers[activeServer];
+    messages = (server && server.channels[activeChannel]) || [];
     messagesLength = messages.length;
   } else {
     messages = chatStore.privateMessages[activePMUser];
@@ -131,10 +132,8 @@ export default function Messages() {
               fontFamily: 'roboto'
             }}
           >
-            <CircularProgress />{' '}
-            <div style={{ marginTop: '1em', flexBasis: '100%', color: 'white' }}>
-              {' '}
-              The server just woke up! Hold on for 5 seconds, while he munches a quick byte!{' '}
+            <div style={{ color: 'white' }}>
+              {activeServer ? 'No messages yet. Say hi!' : 'Press + on the left to create or join a server.'}
             </div>
           </div>
         </div>
@@ -145,14 +144,14 @@ export default function Messages() {
         onScroll={e => handleScrollTop(e)}
         ref={element => (messageContainerRef = element)}
       >
-        {messagesLength >= messageIndex ? (
+        {messagesLength > messageIndex ? (
           <div className="progress-container">
             <CircularProgress color="primary" />
           </div>
         ) : null}
         <List>
           {messages !== null
-            ? messages.slice(messagesLength - messageIndex, messagesLength).map((message, i) => {
+            ? messages.slice(Math.max(0, messagesLength - messageIndex), messagesLength).map((message, i) => {
                 // Filter for null messages (dummy message on backend should fix...)
                 return (
                   <Fade in={true} timeout={500}>

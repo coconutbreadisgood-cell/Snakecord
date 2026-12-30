@@ -1,10 +1,9 @@
 import { ThunkDispatch } from 'redux-thunk';
-import { supabase, toKey } from '../lib/supabase';
+import { compactId, supabase, toKey } from '../lib/supabase';
 import { AnyAction } from 'redux';
 
 import {
   ACTION,
-  UpdateActiveStateAction,
   ChangeServerAction,
   ChangeChannelAction,
   ChangeViewAction,
@@ -14,19 +13,6 @@ import {
   SignInAction,
   SignInData,
   SignOutAction,
-  SendJoinVoiceData,
-  SendJoinVoiceAction,
-  ReceiveJoinVoiceData,
-  ReceiveJoinVoiceAction,
-  SendRtcSignalData,
-  ReceiveRtcSignalData,
-  ReceiveRtcSignalAction,
-  SendRtcSignalAction,
-  SendLeaveVoiceAction,
-  ReceiveLeaveVoiceAction,
-  SendLeaveVoiceData,
-  ReceiveLeaveVoiceData,
-  ClearVoiceConnectionAction
 } from './types';
 import {
   SendMessageData,
@@ -69,43 +55,6 @@ export const receivePrivateMessage = (message: ReceivePrivateMessageData): Recei
   payload: message
 });
 
-// Action to send a join voice channel message (Handles by socket middleware)
-export const sendJoinVoice = (data: SendJoinVoiceData): SendJoinVoiceAction => ({
-  type: ACTION.SEND_SOCKET_JOIN_VOICE,
-  payload: data
-});
-
-// Action to receive join voice channel message (Handles by socket middlware)
-export const receiveJoinVoice = (data: ReceiveJoinVoiceData): ReceiveJoinVoiceAction => ({
-  type: ACTION.RECEIVE_SOCKET_JOIN_VOICE,
-  payload: data
-});
-
-export const sendRtcSignal = (data: SendRtcSignalData): SendRtcSignalAction => ({
-  type: ACTION.SEND_SOCKET_RTC_SIGNAL,
-  payload: data
-});
-
-export const sendLeaveVoice = (data: SendLeaveVoiceData): SendLeaveVoiceAction => ({
-  type: ACTION.SEND_SOCKET_LEAVE_VOICE,
-  payload: data
-});
-
-export const receiveLeaveVoice = (data: ReceiveLeaveVoiceData): ReceiveLeaveVoiceAction => ({
-  type: ACTION.RECEIVE_SOCKET_LEAVE_VOICE,
-  payload: data
-});
-
-export const clearVoiceConnection = (): ClearVoiceConnectionAction => ({
-  type: ACTION.CLEAR_VOICE_CONNECTION,
-  payload: null
-});
-
-export const receiveRtcSignal = (data: ReceiveRtcSignalData): ReceiveRtcSignalAction => ({
-  type: ACTION.RECEIVE_SOCKET_RTC_SIGNAL,
-  payload: data
-});
-
 // Action to add Channel to a Server
 export const addChannel = (channel: AddChannelData): AddChannelAction => ({
   type: ACTION.ADD_CHANNEL,
@@ -120,29 +69,25 @@ export const addServer = (server: AddServerData): AddServerAction => ({
 
 // Get active user list in given server
 export const updateActiveUserList = (serverId: string) => async (dispatch: ThunkDispatch<{}, {}, AnyAction>) => {
-  const { data: members } = await supabase.from('guild_members').select('member_id').eq('guild_id', serverId);
-  const ids = (members || []).map((m: any) => m.member_id);
-  if (ids.length === 0) {
-    dispatch({ type: ACTION.UPDATE_ACTIVE_USERS, payload: [] });
-    return;
+  let users: any[] = [];
+  if (serverId) {
+    const { data: members } = await supabase.from('guild_members').select('member_id').eq('guild_id', serverId);
+    const ids = (members || []).map((m: any) => m.member_id);
+    if (ids.length) {
+      const { data } = await supabase.from('users').select('username').in('id', ids);
+      users = data || [];
+    }
   }
-  const { data: users } = await supabase.from('users').select('username').in('id', ids);
   dispatch({
     type: ACTION.UPDATE_ACTIVE_USERS,
-    payload: (users || []).map((u: any) => ({ user_name: u.username }))
+    payload: users.map((u: any) => ({ user_name: u.username }))
   });
 };
 
-// Action creator to update active state (socket middleware)
-export const updateActiveState = (): UpdateActiveStateAction => ({
-  type: ACTION.UPDATE_ACTIVE_STATE,
-  payload: null
-});
-
 // Action to change the current Active Server
 export const changeServer = (server: string) => (dispatch: ThunkDispatch<{}, {}, AnyAction>) => {
-  dispatch(updateActiveUserList(server.split('-')[1]));
   dispatch<ChangeServerAction>({ type: ACTION.CHANGE_SERVER, payload: server });
+  dispatch(updateActiveUserList(server.split('-')[1]));
 };
 
 // Action to change the current Active Channel
@@ -164,7 +109,10 @@ export const changePMUser = (user: string): ChangePmUserAction => ({
 });
 
 // Loads user Data. Gets all Servers + Channel History straight from Supabase
-export const loadUserData = (userId: string) => async (dispatch: ThunkDispatch<{}, {}, AnyAction>) => {
+export const loadUserData = (userId: string) => async (
+  dispatch: ThunkDispatch<{}, {}, AnyAction>,
+  getState: () => any
+) => {
   const { data: memberships } = await supabase.from('guild_members').select('guild_id').eq('member_id', userId);
   const { data: ownedGuilds } = await supabase.from('guilds').select('id').eq('owner_id', userId);
 
@@ -191,7 +139,7 @@ export const loadUserData = (userId: string) => async (dispatch: ThunkDispatch<{
           .from('messages')
           .select('id, channel_id, author_id, content, created_at')
           .in('channel_id', channelIds)
-          .order('created_at', { ascending: true })
+          .order('created_at', { ascending: false })
           .limit(500)
       : { data: [] as any[] };
 
@@ -207,6 +155,7 @@ export const loadUserData = (userId: string) => async (dispatch: ThunkDispatch<{
         .forEach((channel: any) => {
           serverChannels[toKey(channel.name, channel.id)] = (messages || [])
             .filter((m: any) => m.channel_id === channel.id)
+            .reverse()
             .map((m: any) => ({
               from: nameById.get(m.author_id) || 'unknown',
               to: '',
@@ -219,12 +168,10 @@ export const loadUserData = (userId: string) => async (dispatch: ThunkDispatch<{
     });
   }
 
-  const firstServer = Object.keys(data.servers)[0];
-  if (firstServer) {
-    const firstServerId = firstServer.split('-')[1];
-    if (firstServerId) dispatch(updateActiveUserList(firstServerId));
-  }
+  // Signed out while loading
+  if (getState().user.userId !== userId) return;
   dispatch<LoadUserDataAction>({ type: ACTION.GET_INITIAL_DATA, payload: data });
+  dispatch(updateActiveUserList(compactId(getState().chat.activeServer.split('-')[1] || '')));
 };
 
 // On sign in

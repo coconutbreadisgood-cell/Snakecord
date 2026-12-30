@@ -28,14 +28,13 @@ export default function ActiveUserList() {
   return (
     <div className="user-list-container">
       <List className="users-list">
-        <ListItem className="users-list-title"> Active Users </ListItem>
+        <ListItem className="users-list-title"> Members </ListItem>
         {activeUserList.map(user => {
           return (
             <ListItem button className="user-list-item" onClick={e => handleUserClick(e, user.user_name)}>
               <ListItemAvatar className="message-user-icon">
                 <Avatar>
                   <img src={process.env.PUBLIC_URL + '/user.png'} alt="user icon" height="48" />
-                  <div className="user-list-online"></div>
                 </Avatar>
               </ListItemAvatar>
               <ListItemText>{user.user_name}</ListItemText>

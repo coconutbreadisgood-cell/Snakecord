@@ -13,12 +13,11 @@ gone. Everything now runs on Supabase:
 
 | Concern | Where it lives now |
 | --- | --- |
-| Client | `src/lib/supabase.ts` — Supabase client, row types, `name-id` key helpers |
-| Auth | `src/components/Auth/Auth.tsx` — Supabase email/password auth, username mapped to a synthetic email |
-| Message history | `src/actions/index.ts` — `loadUserData` builds the same state shape from Postgres |
-| Live messages | `src/middleware/supabaseMiddleware.ts` — inserts on send, `postgres_changes` on receive |
-| Voice signalling | same middleware, over Supabase Realtime broadcast |
-| Server / channel admin | `src/lib/api.ts` — replaces the old REST endpoints |
+| Client | `src/lib/supabase.ts` |
+| Auth | Supabase Auth; a username maps to a made-up email address |
+| Messages and live updates | `src/middleware/supabaseMiddleware.ts` |
+| Voice | `src/lib/voice.ts`: peer-to-peer audio, signalled over Supabase Realtime |
+| Server and channel management | `src/lib/api.ts` |
 
 `socketMiddleware.ts` and `src/components/Api/api.ts` were deleted.
 
@@ -26,16 +25,17 @@ gone. Everything now runs on Supabase:
 
 Schema lives in Supabase, not in this repo. Tables: `users`, `guilds`,
 `guild_members`, `channels`, `messages`, all with row-level security limiting
-reads and writes to members of the guild.
+reads and writes to members of the guild. A database trigger creates profiles and
+sets up new servers, and `join_guild(code)` is the only way to join one.
+
+In Supabase, **Confirm email** must be turned off.
+
+Private messages are not built yet.
 
 ## Environment
 
-Copy `.env.example` to `.env`:
-
-```
-REACT_APP_SUPABASE_URL=https://<project-ref>.supabase.co
-REACT_APP_SUPABASE_ANON_KEY=<anon or publishable key>
-```
+`.env.production` holds the public Supabase URL and publishable key used by builds.
+For local development, copy `.env.example` to `.env`.
 
 ## Run locally
 
@@ -53,11 +53,9 @@ The build is a static bundle, so any static host works. For Cloudflare Pages:
 
 - build command: `npm run build`
 - output directory: `build`
-- environment variables: the two `REACT_APP_SUPABASE_*` values above
-- `NODE_VERSION`: `16`
+- Node 16 (set by `.nvmrc`)
 
-## Usernames and hyphens
+## Names and hyphens
 
-The UI keys servers and channels as `name-id` and recovers the id with
-`split('-')[1]`, so Snakecord replaces hyphens in server and channel names with
-spaces to keep those keys unambiguous.
+The UI keys servers and channels as `name-id`, so names have hyphens replaced
+with spaces and ids are written without hyphens inside keys.

@@ -23,7 +23,7 @@ import {
   deleteChannel
 } from '../../lib/api';
 
-import { addChannel, addServer } from '../../actions';
+import { changeServer, loadUserData } from '../../actions';
 import { StoreState } from '../../reducers';
 
 interface ActionsModalProps {
@@ -72,11 +72,9 @@ export default function ActionsModal(props: ActionsModalProps) {
   const handleCreateServer = async (serverName: string, userId: string) => {
     try {
       const response = await createServer(serverName, userId);
-      dispatch(addServer(response));
-      const message = `Server ${response.server.split('-')[0]} with ID ${
-        response.server.split('-')[1]
-      } created`;
-      handleSnackMessage(message, false);
+      await (dispatch as any)(loadUserData(userId));
+      dispatch(changeServer(response.server));
+      handleSnackMessage(`Server ${response.name} created`, false);
     } catch (err) {
       handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
@@ -85,7 +83,7 @@ export default function ActionsModal(props: ActionsModalProps) {
   // Method to handle joining of servers
   const handleJoinServer = async (serverId: string, userId: string) => {
     try {
-      const response = await joinServer(serverId, userId);
+      const response = await joinServer(serverId);
       handleSnackMessage(response, true);
     } catch (err) {
       handleSnackMessage((err as any).message || 'Something went wrong', false);
@@ -115,10 +113,8 @@ export default function ActionsModal(props: ActionsModalProps) {
   // Method to handle creation of channels
   const handleCreateChannel = async (channelName: string, server: string) => {
     try {
-      const response = await createChannel(channelName, server, userId);
-      dispatch(addChannel(response));
-      const message = `Channel ${response.channel.split('-')[0]} created`;
-      handleSnackMessage(message, false);
+      const response = await createChannel(channelName, server);
+      handleSnackMessage(response, true);
     } catch (err) {
       handleSnackMessage((err as any).message || 'Something went wrong', false);
     }
@@ -264,7 +260,7 @@ export default function ActionsModal(props: ActionsModalProps) {
             </Typography>
             <TextField
               id="create-channel-field"
-              label="Channel Name"
+              label="Server Name"
               value={serverName}
               onChange={e => setServerName(e.target.value)}
               onKeyPress={e => handleKeyPress(e, () => handleRenameServer(serverName, activeServer.split('-')[1]))}
@@ -319,7 +315,7 @@ export default function ActionsModal(props: ActionsModalProps) {
               variant="contained"
               color="primary"
               style={{ backgroundColor: 'red', marginLeft: '8px' }}
-              onClick={() => handleSnackMessage('Not deleting channel', false)}
+              onClick={() => handleSnackMessage('Not deleting server', false)}
             >
               No
             </Button>
@@ -342,11 +338,11 @@ export default function ActionsModal(props: ActionsModalProps) {
           <Grid item xs={12} className="grid-textfield">
             <Typography variant="body1" paragraph>
               {' '}
-              Enter a the Server Id provided by your friend and start chatting right now!{' '}
+              Enter the invite code from your friend and start chatting right now!{' '}
             </Typography>
             <TextField
               id="join-server-field"
-              label="Server Id"
+              label="Invite code"
               value={serverId}
               onChange={e => setServerId(e.target.value)}
               onKeyPress={e => handleKeyPress(e, () => handleJoinServer(serverId, userId))}
@@ -418,7 +414,7 @@ export default function ActionsModal(props: ActionsModalProps) {
         <Grid container spacing={3} justify="center" alignItems="center">
           <Grid item xs={12}>
             <Typography variant="h5" color="primary" align="center">
-              Rename Chanel
+              Rename Channel
             </Typography>
           </Grid>
           <Grid item xs={12} className="grid-textfield">

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { loadUserData, updateActiveState, updateActiveUserList } from '../../actions';
+import { loadUserData, updateActiveUserList } from '../../actions';
 import { useDispatch } from 'react-redux';
 import { useSelector } from 'react-redux';
 
@@ -17,24 +17,19 @@ export default function Dashboard() {
   const { activeServer } = useSelector((state: StoreState) => state.chat);
   const dispatch = useDispatch();
 
-  // Ping server every 5 minutes to update our active status
-  // Also fetches new list of active users in activeServer
-  const updateActiveStatus = () => {
-    dispatch(updateActiveState());
-    dispatch(updateActiveUserList(activeServer.split('-')[1]));
-    setTimeout(updateActiveStatus, 5 * 60000);
-  };
-
-  // Listens for changes on isSignedIn
-  // Gets initial user data upon change
+  // Gets initial user data, then refreshes the member list every few minutes
   useEffect(() => {
     if (!user.isSignedIn) {
       createHashHistory.push('/');
-    } else {
-      dispatch(loadUserData(user.userId));
-      updateActiveStatus();
-    } // eslint-disable-next-line
+      return;
+    }
+    dispatch(loadUserData(user.userId));
   }, [dispatch, user.isSignedIn, user.userId]);
+
+  useEffect(() => {
+    const timer = setInterval(() => dispatch(updateActiveUserList(activeServer.split('-')[1])), 60000);
+    return () => clearInterval(timer);
+  }, [dispatch, activeServer]);
 
   // Watches viewport height (fix for mobile address bar size)
   window.addEventListener('resize', () => {

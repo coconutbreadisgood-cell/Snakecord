@@ -61,6 +61,7 @@ export default function SendMessage() {
 
   // Handles enter event to submit message
   function handleKeyPress(e: any) {
+    if (activeView === 'servers' && !activeChannel) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       if (activeView === 'servers')
         handleSubmit({

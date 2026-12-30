@@ -11,8 +11,7 @@ import {
   Slide,
   TextField,
   Grid,
-  IconButton,
-  Checkbox
+  IconButton
 } from '@material-ui/core';
 import { GroupAdd, Person, ArrowBack } from '@material-ui/icons';
 import { supabase, usernameToEmail } from '../../lib/supabase';
@@ -37,8 +36,7 @@ export default function Auth() {
   const [userPass, setUserPass] = useState('');
   const [userPassError, setUserPassError] = useState(false);
   const [userPassErrorMsg, setUserPassErrorMsg] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
-  const [serverIdle, setServerIdle] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   // Shows the main modal (sets transition directions and views to visible / non visible)
   const showMain = () => {
@@ -95,48 +93,42 @@ export default function Auth() {
   // Handles creation of account and calls sign in action
   const handleCreateAccount = async (userName: string, userPass: string) => {
     try {
-      setServerIdle(true);
+      if (!/^[A-Za-z0-9_]{2,32}$/.test(userName)) {
+        throw new Error('Use 2 to 32 letters, numbers or underscores');
+      }
+      setBusy(true);
+      // The database creates the profile row from this username
       const { data, error } = await supabase.auth.signUp({
         email: usernameToEmail(userName),
-        password: userPass
+        password: userPass,
+        options: { data: { username: userName } }
       });
       if (error) throw error;
-
-      const userId = data.user && data.user.id;
-      if (!userId) {
-        throw new Error('Account created — confirm your email, then log in.');
+      if (!data.session || !data.user) {
+        throw new Error('Turn off "Confirm email" in Supabase, then try again');
       }
 
-      const { error: profileError } = await supabase
-        .from('users')
-        .insert({ id: userId, username: userName, avatar_url: '' });
-      if (profileError && profileError.code !== '23505') throw profileError;
-
-      const user = { userId, userName };
-      if (rememberMe) {
-        localStorage.setItem('user', JSON.stringify(user));
-      }
-      dispatch(signIn(user));
+      dispatch(signIn({ userId: data.user.id, userName }));
       createHashHistory.push('/dashboard');
     } catch (err) {
       setUserNameError(true);
       setUserNameErrorMsg((err as any).message || 'Could not create account');
     } finally {
-      setServerIdle(false);
+      setBusy(false);
     }
   };
 
   // Handles login of account and calls sign in action
   const handleLoginAccount = async (userName: string, userPass: string) => {
     try {
-      setServerIdle(true);
+      setBusy(true);
       const { data, error } = await supabase.auth.signInWithPassword({
         email: usernameToEmail(userName),
         password: userPass
       });
       if (error) throw error;
 
-      const userId = data.user.id;
+      const userId = data.user!.id;
       const { data: profile } = await supabase
         .from('users')
         .select('username')
@@ -144,9 +136,6 @@ export default function Auth() {
         .maybeSingle();
 
       const user = { userId, userName: (profile && profile.username) || userName };
-      if (rememberMe) {
-        localStorage.setItem('user', JSON.stringify(user));
-      }
       dispatch(signIn(user));
       createHashHistory.push('/dashboard');
     } catch (err) {
@@ -156,7 +145,7 @@ export default function Auth() {
       setUserPassError(true);
       setUserPassErrorMsg(message);
     } finally {
-      setServerIdle(false);
+      setBusy(false);
     }
   };
 
@@ -266,22 +255,15 @@ export default function Auth() {
             />
           </Grid>
           <Grid item xs={12} className="grid-button">
-            <div>
-              Remember Me <Checkbox value={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
-            </div>
             <Button
               variant="contained"
               color="primary"
+              disabled={busy}
               onClick={() => handleOnSubmit(userName, userPass, () => handleCreateAccount(userName, userPass))}
             >
               Create
             </Button>
           </Grid>
-          {serverIdle && (
-            <div style={{ marginTop: '1em', fontSize: '18px', textAlign: 'center', fontFamily: 'roboto' }}>
-              The server just woke up! Hold on for 5 seconds, while he munches a quick byte!
-            </div>
-          )}
         </Grid>
       </Slide>
     );
@@ -338,23 +320,16 @@ export default function Auth() {
             />
           </Grid>
           <Grid item xs={12} className="grid-button">
-            <div>
-              Remember Me <Checkbox value={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
-            </div>
             <Button
               className="modal-login-button"
               variant="contained"
               color="primary"
+              disabled={busy}
               onClick={() => handleOnSubmit(userName, userPass, () => handleLoginAccount(userName, userPass))}
             >
               Login
             </Button>
           </Grid>
-          {serverIdle && (
-            <div style={{ marginTop: '1em', fontSize: '18px', textAlign: 'center', fontFamily: 'roboto' }}>
-              The server just woke up! Hold on for 5 seconds, while he munches a quick byte!
-            </div>
-          )}
         </Grid>
       </Slide>
     );

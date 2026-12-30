@@ -46,15 +46,13 @@ export interface MessageRow {
 }
 
 /**
- * The Discord UI keys servers and channels as "name-id" and pulls the id back
- * out with key.split('-')[1], so names must never contain a hyphen.
+ * The UI keys servers and channels as "name-id" and pulls the id back out with
+ * key.split('-')[1]. So names must not contain hyphens, and neither may the id:
+ * UUIDs are stored in keys without them (Postgres accepts both forms).
  */
-export const toKey = (name: string, id: string) => `${name.replace(/-/g, ' ')}-${id}`;
-
-export const keyToId = (key: string) => {
-  const parts = key.split('-');
-  return parts[parts.length - 1];
-};
+export const compactId = (id: string) => id.replace(/-/g, '');
+export const toKey = (name: string, id: string) => `${name.replace(/-/g, ' ')}-${compactId(id)}`;
+export const keyToId = (key: string) => key.split('-')[1] || '';
 
 export const getCurrentUserId = async (): Promise<string | null> => {
   const { data } = await supabase.auth.getSession();
