@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { openMic } from './mic';
+import { openMic, pickScreen } from './mic';
 import { load, save } from './store';
 import { attachMusic, resetMusic } from './music';
 
@@ -29,6 +29,8 @@ interface Peer {
   pendingIce: any[];
   screen?: MediaStream; // their video, blank until they share
   sender?: any; // carries our screen
+  soundSender?: any; // carries our screen's sound
+  screenAudio?: HTMLAudioElement; // plays theirs
 }
 
 const config = {
@@ -68,7 +70,9 @@ export const getVolume = (userId: string): number => {
 
 export const setVolume = (userId: string, volume: number) => {
   save('snakecord-volumes', { ...load('snakecord-volumes', {}), [userId]: volume });
-  if (peers[userId]) peers[userId].audio.volume = volume;
+  const peer = peers[userId];
+  if (peer) peer.audio.volume = volume;
+  if (peer && peer.screenAudio) peer.screenAudio.volume = volume;
   setState({});
 };
 
@@ -84,6 +88,7 @@ const closePeer = (userId: string) => {
   if (!peer) return;
   peer.pc.close();
   peer.audio.srcObject = null;
+  if (peer.screenAudio) peer.screenAudio.srcObject = null;
   delete peers[userId];
 };
 
@@ -102,12 +107,14 @@ export const leaveVoice = () => {
 
 export const canShareScreen = () => !!(navigator.mediaDevices && (navigator.mediaDevices as any).getDisplayMedia);
 
+// Puts our screen and its sound (or nothing) on a connection
+const fillLanes = async (peer: Peer) => {
+  if (peer.sender) await peer.sender.replaceTrack((screen && screen.getVideoTracks()[0]) || null);
+  if (peer.soundSender) await peer.soundSender.replaceTrack((screen && screen.getAudioTracks()[0]) || null);
+};
+
 const sendScreen = () => {
-  const track = screen ? screen.getVideoTracks()[0] : null;
-  Object.keys(peers).forEach(id => {
-    const sender = peers[id].sender;
-    if (sender) void sender.replaceTrack(track).catch((e: any) => console.log(e));
-  });
+  Object.keys(peers).forEach(id => void fillLanes(peers[id]).catch(e => console.log(e)));
   if (room) void room.track({ userName: myName, sharing: !!screen });
   setState({ sharing: !!screen });
 };
@@ -124,7 +131,7 @@ export const startScreenShare = async () => {
   if (!room || screen) return;
   let picked: MediaStream;
   try {
-    picked = await (navigator.mediaDevices as any).getDisplayMedia({ video: true });
+    picked = await pickScreen();
   } catch (e) {
     return; // closed the picker
   }
@@ -179,6 +186,17 @@ export const joinVoice = async (channelId: string, me: VoiceUser) => {
         peers[userId].screen = new MediaStream([event.track]);
         return setState({});
       }
+      // The first audio lane is the microphone; the second is screen sound
+      const mic = pc.getTransceivers().find((t: any) => t.receiver.track.kind === 'audio');
+      if (event.transceiver !== mic) {
+        const sound = new Audio();
+        sound.autoplay = true;
+        sound.volume = getVolume(userId);
+        sound.srcObject = new MediaStream([event.track]);
+        peers[userId].screenAudio = sound;
+        void sound.play();
+        return;
+      }
       audio.srcObject = event.streams[0];
       void audio.play();
     };
@@ -189,9 +207,10 @@ export const joinVoice = async (channelId: string, me: VoiceUser) => {
   const offer = async (userId: string) => {
     const peer = getPeer(userId);
     const pc: any = peer.pc;
-    // Reserve a video lane now, so sharing later needs no reconnect
+    // Reserve lanes for a screen and its sound now, so sharing later needs no reconnect
     peer.sender = pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
-    if (screen) await peer.sender.replaceTrack(screen.getVideoTracks()[0]);
+    peer.soundSender = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+    await fillLanes(peer);
     await pc.setLocalDescription(await pc.createOffer());
     send(userId, { sdp: pc.localDescription });
   };
@@ -227,12 +246,18 @@ export const joinVoice = async (channelId: string, me: VoiceUser) => {
         if (payload.sdp) {
           await peer.pc.setRemoteDescription(payload.sdp);
           if (payload.sdp.type === 'offer') {
-            const lane = (peer.pc as any).getTransceivers().find((t: any) => t.receiver.track.kind === 'video');
-            if (lane) {
-              lane.direction = 'sendrecv';
-              peer.sender = lane.sender;
-              if (screen) await lane.sender.replaceTrack(screen.getVideoTracks()[0]);
+            const lanes = (peer.pc as any).getTransceivers();
+            const video = lanes.find((t: any) => t.receiver.track.kind === 'video');
+            const sound = lanes.filter((t: any) => t.receiver.track.kind === 'audio')[1];
+            if (video) {
+              video.direction = 'sendrecv';
+              peer.sender = video.sender;
             }
+            if (sound) {
+              sound.direction = 'sendrecv';
+              peer.soundSender = sound.sender;
+            }
+            await fillLanes(peer);
             await peer.pc.setLocalDescription(await peer.pc.createAnswer());
             send(payload.from, { sdp: peer.pc.localDescription });
           }

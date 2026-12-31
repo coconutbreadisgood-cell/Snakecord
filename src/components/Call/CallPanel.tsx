@@ -32,6 +32,7 @@ export default function CallPanel() {
     <div className="call-panel">
       <div>{label}</div>
       <Media stream={state.remote} video={state.video || state.theirScreen} />
+      <Media stream={state.remoteSound} video={false} />
       {state.video && <Media stream={state.local} video self />}
       {state.status === 'ringing' && !state.local && (
         <Button variant="contained" color="primary" onClick={() => void answerCall()}>

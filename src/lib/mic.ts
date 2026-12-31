@@ -19,3 +19,15 @@ export const openMic = async (): Promise<MediaStream> => {
   if (!real) throw new Error('Voice changers are blocked here. Plug in or select a real microphone.');
   return navigator.mediaDevices.getUserMedia({ audio: { ...audio, deviceId: { exact: real.deviceId } } });
 };
+
+/**
+ * Asks for the screen with its sound, which makes the browser offer its
+ * "share audio" switch. Voice filters are off so music and games sound right,
+ * and browsers that can will leave this call's own voices out.
+ */
+export const pickScreen = (): Promise<MediaStream> =>
+  (navigator.mediaDevices as any).getDisplayMedia({
+    video: true,
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true },
+    systemAudio: 'include'
+  });

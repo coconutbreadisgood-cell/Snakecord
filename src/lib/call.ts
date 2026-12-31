@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { createValue } from './store';
-import { openMic } from './mic';
+import { openMic, pickScreen } from './mic';
 import { leaveVoice } from './voice';
 
 /**
@@ -17,10 +17,11 @@ export interface CallState {
   theirScreen: boolean;
   local: MediaStream | null;
   remote: MediaStream | null;
+  remoteSound: MediaStream | null; // sound from their screen
   error: string;
 }
 
-const idle: CallState = { status: 'idle', name: '', video: false, muted: false, sharing: false, theirScreen: false, local: null, remote: null, error: '' };
+const idle: CallState = { status: 'idle', name: '', video: false, muted: false, sharing: false, theirScreen: false, local: null, remote: null, remoteSound: null, error: '' };
 export const call = createValue<CallState>(idle);
 
 const config = {
@@ -35,6 +36,7 @@ let offer: any = null;
 let timer: any = null;
 let screen: MediaStream | null = null;
 let lane: any = null; // the sender that carries video
+let soundLane: any = null; // the sender that carries screen sound
 
 export const setCallUser = (userId: string) => {
   me = userId;
@@ -59,6 +61,7 @@ const reset = (error = '') => {
   screen = null;
   offer = null;
   lane = null;
+  soundLane = null;
   peerId = '';
   cid = '';
   call.set({ ...idle, error });
@@ -87,6 +90,9 @@ const connect = (stream: MediaStream) => {
   stream.getTracks().forEach(t => current.addTrack(t, stream));
   const incoming: MediaStreamTrack[] = [];
   current.ontrack = (e: any) => {
+    // The second audio lane is screen sound; it needs its own player
+    const mic = current.getTransceivers().find((t: any) => t.receiver.track.kind === 'audio');
+    if (e.track.kind === 'audio' && e.transceiver !== mic) return call.set({ remoteSound: new MediaStream([e.track]) });
     incoming.push(e.track);
     call.set({ remote: new MediaStream(incoming) });
   };
@@ -124,6 +130,7 @@ export const startCall = async (userId: string, name: string, video: boolean) =>
     lane = video
       ? conn.getSenders().find((s: any) => s.track && s.track.kind === 'video')
       : conn.addTransceiver('video', { direction: 'sendrecv' }).sender;
+    soundLane = conn.addTransceiver('audio', { direction: 'sendrecv' }).sender;
     await conn.setLocalDescription(await conn.createOffer());
     await gathered(conn);
     if (cid !== mine) return;
@@ -158,6 +165,11 @@ export const answerCall = async () => {
     if (video) {
       video.direction = 'sendrecv';
       lane = video.sender;
+    }
+    const sound = conn.getTransceivers().filter((t: any) => t.receiver.track.kind === 'audio')[1];
+    if (sound) {
+      sound.direction = 'sendrecv';
+      soundLane = sound.sender;
     }
     await conn.setLocalDescription(await conn.createAnswer());
     await gathered(conn);
@@ -209,13 +221,14 @@ export const toggleShare = async () => {
     stop(screen);
     screen = null;
     await sender.replaceTrack(local.getVideoTracks()[0] || null);
+    if (soundLane) await soundLane.replaceTrack(null);
     tellShare(false);
     return call.set({ sharing: false });
   }
   const mine = cid;
   let picked: MediaStream;
   try {
-    picked = await (navigator.mediaDevices as any).getDisplayMedia({ video: true });
+    picked = await pickScreen();
   } catch (e) {
     return;
   }
@@ -224,6 +237,7 @@ export const toggleShare = async () => {
   const track = picked.getVideoTracks()[0];
   track.onended = () => screen === picked && void toggleShare();
   await sender.replaceTrack(track);
+  if (soundLane) await soundLane.replaceTrack(picked.getAudioTracks()[0] || null);
   tellShare(true);
   call.set({ sharing: true });
 };

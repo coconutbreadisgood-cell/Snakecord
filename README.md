@@ -22,7 +22,7 @@ gone. Everything now runs on Supabase:
 | Listen-along | `src/lib/music.ts`, `src/components/Music`: synced YouTube embeds |
 | Server and channel management | `src/lib/api.ts` |
 | Direct calls | `src/lib/call.ts`: peer-to-peer, no media server |
-| Screen sharing | voice channels and direct calls, picture only; `src/lib/voice.ts`, `src/lib/call.ts` |
+| Screen sharing | voice channels and direct calls, with sound where the browser offers it (`src/lib/mic.ts`); `src/lib/voice.ts`, `src/lib/call.ts` |
 | Friends | `src/lib/friends.ts`: lets people without a shared server message and call |
 | Themes and animations | `src/lib/theme.ts`, `src/components/App/theme.css` |
 | Profiles | `src/lib/profiles.ts`; uploads go to the `avatars` storage bucket |
