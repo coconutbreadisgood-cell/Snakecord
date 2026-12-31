@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Button } from '@material-ui/core';
+import { canShareScreen } from '../../lib/voice';
 import { answerCall, call, dismissError, hangUp, toggleMute, toggleShare } from '../../lib/call';
 
 function Media({ stream, video, self }: { stream: MediaStream | null; video: boolean; self?: boolean }) {
@@ -30,7 +31,7 @@ export default function CallPanel() {
   return (
     <div className="call-panel">
       <div>{label}</div>
-      <Media stream={state.remote} video={state.video} />
+      <Media stream={state.remote} video={state.video || state.theirScreen} />
       {state.video && <Media stream={state.local} video self />}
       {state.status === 'ringing' && !state.local && (
         <Button variant="contained" color="primary" onClick={() => void answerCall()}>
@@ -38,7 +39,7 @@ export default function CallPanel() {
         </Button>
       )}
       {state.status === 'connected' && <Button onClick={toggleMute}>{state.muted ? 'Unmute' : 'Mute'}</Button>}
-      {state.status === 'connected' && state.video && (
+      {state.status === 'connected' && canShareScreen() && (
         <Button onClick={() => void toggleShare()}>{state.sharing ? 'Stop sharing' : 'Share screen'}</Button>
       )}
       <Button onClick={hangUp}>{state.status === 'ringing' ? 'Decline' : 'Hang up'}</Button>

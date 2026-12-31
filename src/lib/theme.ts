@@ -51,9 +51,13 @@ rows.forEach(([preset, colors]) => {
 
 export const fonts = ['Roboto', 'Arial', 'Verdana', 'Trebuchet MS', 'Georgia', 'Courier New', 'Comic Sans MS', 'Impact'];
 
-const defaults = { ...presets.Classic, font: 'Roboto', radius: 4, compact: false, animations: 'normal' } as Theme;
+const defaults = { ...presets.Classic, font: 'Roboto', radius: 14, compact: false, animations: 'normal' } as Theme;
 
-export const theme = createValue<Theme>({ ...defaults, ...load('snakecord-theme', {}) });
+const saved = load('snakecord-theme', {});
+// 4 was the old, sharper default; 'rounded' marks a choice made since
+if (saved.radius === 4 && !saved.rounded) delete saved.radius;
+
+export const theme = createValue<Theme>({ ...defaults, ...saved });
 
 const apply = (t: Theme) => {
   const root = document.documentElement;
@@ -70,5 +74,5 @@ apply(theme.get());
 export const setTheme = (next: Partial<Theme>) => {
   theme.set(next);
   apply(theme.get());
-  save('snakecord-theme', theme.get());
+  save('snakecord-theme', { ...theme.get(), rounded: true });
 };

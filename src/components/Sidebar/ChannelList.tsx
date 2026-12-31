@@ -16,7 +16,7 @@ import {
 import { changeChannel, signOut } from '../../actions';
 import { useSelector, useDispatch } from 'react-redux';
 import { getInviteCode, isServerAdmin } from '../../lib/api';
-import { getVoiceState, getVolume, joinVoice, leaveVoice, onVoiceChange, setVolume } from '../../lib/voice';
+import { canShareScreen, startScreenShare, stopScreenShare, getVoiceState, getVolume, joinVoice, leaveVoice, onVoiceChange, setVolume } from '../../lib/voice';
 import { StoreState } from '../../reducers';
 import { ui } from '../../lib/store';
 import { getMusicState, onMusicChange } from '../../lib/music';
@@ -208,6 +208,11 @@ export default function ChannelList(props: ChannelListProps) {
       </List>
 
       <div className="user-options">
+        {voice.channelId && canShareScreen() && (
+          <Button color="primary" variant="contained" fullWidth onClick={() => (voice.sharing ? stopScreenShare() : void startScreenShare())}>
+            {voice.sharing ? 'Stop sharing' : 'Share screen'}
+          </Button>
+        )}
         {voice.channelId && (
           <Button color="secondary" variant="contained" fullWidth onClick={leaveVoice}>
             Leave voice

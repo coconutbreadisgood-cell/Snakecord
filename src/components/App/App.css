@@ -469,10 +469,10 @@ body {
 .music-panel {
   position: fixed;
   left: 76px;
-  bottom: 130px;
+  bottom: 176px;
   width: 280px;
   box-sizing: border-box;
-  max-height: calc(100vh - 150px);
+  max-height: calc(100vh - 200px);
   overflow-y: auto;
   max-width: calc(100vw - 24px);
   padding: 8px;

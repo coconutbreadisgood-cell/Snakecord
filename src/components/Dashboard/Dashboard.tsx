@@ -11,6 +11,7 @@ import Messages from '../Messages/Messages';
 import MusicPlayer from '../Music/MusicPlayer';
 import DmDialog from '../Dm/DmDialog';
 import SettingsDialog from '../Settings/SettingsDialog';
+import ScreenShares from '../Call/ScreenShares';
 import CallPanel from '../Call/CallPanel';
 import ActiveUserList from '../ActiveUserList/ActiveUserList';
 import { StoreState } from '../../reducers';
@@ -65,6 +66,7 @@ export default function Dashboard() {
         <DmDialog />
         <SettingsDialog />
         <CallPanel />
+        <ScreenShares />
       </div>
     </div>
   );

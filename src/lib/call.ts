@@ -14,12 +14,13 @@ export interface CallState {
   video: boolean;
   muted: boolean;
   sharing: boolean;
+  theirScreen: boolean;
   local: MediaStream | null;
   remote: MediaStream | null;
   error: string;
 }
 
-const idle: CallState = { status: 'idle', name: '', video: false, muted: false, sharing: false, local: null, remote: null, error: '' };
+const idle: CallState = { status: 'idle', name: '', video: false, muted: false, sharing: false, theirScreen: false, local: null, remote: null, error: '' };
 export const call = createValue<CallState>(idle);
 
 const config = {
@@ -33,6 +34,7 @@ let pc: any = null;
 let offer: any = null;
 let timer: any = null;
 let screen: MediaStream | null = null;
+let lane: any = null; // the sender that carries video
 
 export const setCallUser = (userId: string) => {
   me = userId;
@@ -56,6 +58,7 @@ const reset = (error = '') => {
   pc = null;
   screen = null;
   offer = null;
+  lane = null;
   peerId = '';
   cid = '';
   call.set({ ...idle, error });
@@ -82,7 +85,11 @@ const connect = (stream: MediaStream) => {
   pc = new RTCPeerConnection(config);
   const current = pc;
   stream.getTracks().forEach(t => current.addTrack(t, stream));
-  current.ontrack = (e: any) => call.set({ remote: e.streams[0] });
+  const incoming: MediaStreamTrack[] = [];
+  current.ontrack = (e: any) => {
+    incoming.push(e.track);
+    call.set({ remote: new MediaStream(incoming) });
+  };
   current.onconnectionstatechange = () => {
     if (pc !== current) return;
     if (current.connectionState === 'connected') {
@@ -113,6 +120,10 @@ export const startCall = async (userId: string, name: string, video: boolean) =>
     if (cid !== mine) return stop(stream);
     call.set({ local: stream });
     const conn = connect(stream);
+    // Voice calls get an empty video lane too, so the screen can be shared later
+    lane = video
+      ? conn.getSenders().find((s: any) => s.track && s.track.kind === 'video')
+      : conn.addTransceiver('video', { direction: 'sendrecv' }).sender;
     await conn.setLocalDescription(await conn.createOffer());
     await gathered(conn);
     if (cid !== mine) return;
@@ -143,6 +154,11 @@ export const answerCall = async () => {
     call.set({ local: stream });
     const conn = connect(stream);
     await conn.setRemoteDescription(offer);
+    const video = conn.getTransceivers().find((t: any) => t.receiver.track.kind === 'video');
+    if (video) {
+      video.direction = 'sendrecv';
+      lane = video.sender;
+    }
     await conn.setLocalDescription(await conn.createAnswer());
     await gathered(conn);
     if (cid !== mine) return;
@@ -171,6 +187,7 @@ export const onCallSignal = async (from: string, data: any) => {
     if (user && cid === data.cid) call.set({ name: (user as any).username });
   } else if (from === peerId && data.cid === cid) {
     if (data.type === 'answer' && pc) await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp });
+    if (data.type === 'share') call.set({ theirScreen: !!data.on });
     if (data.type === 'end') reset();
   }
 };
@@ -181,24 +198,32 @@ export const toggleMute = () => {
   call.set({ muted: !muted });
 };
 
-/** Video calls can swap the camera for the screen and back. */
+const tellShare = (on: boolean) => void send(peerId, { type: 'share', cid, on }).catch(e => console.log(e));
+
+/** Shows the screen in place of the camera (or of nothing, on a voice call). */
 export const toggleShare = async () => {
   const { local } = call.get();
-  const sender = pc && pc.getSenders().find((s: any) => s.track && s.track.kind === 'video');
+  const sender = lane;
   if (!sender || !local) return;
   if (screen) {
     stop(screen);
     screen = null;
-    await sender.replaceTrack(local.getVideoTracks()[0]);
+    await sender.replaceTrack(local.getVideoTracks()[0] || null);
+    tellShare(false);
     return call.set({ sharing: false });
   }
+  const mine = cid;
+  let picked: MediaStream;
   try {
-    screen = await (navigator.mediaDevices as any).getDisplayMedia({ video: true });
+    picked = await (navigator.mediaDevices as any).getDisplayMedia({ video: true });
   } catch (e) {
     return;
   }
-  const track = screen!.getVideoTracks()[0];
-  track.onended = () => screen && void toggleShare();
+  if (cid !== mine) return stop(picked);
+  screen = picked;
+  const track = picked.getVideoTracks()[0];
+  track.onended = () => screen === picked && void toggleShare();
   await sender.replaceTrack(track);
+  tellShare(true);
   call.set({ sharing: true });
 };

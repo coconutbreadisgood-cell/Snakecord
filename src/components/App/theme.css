@@ -90,3 +90,23 @@ body, .MuiTypography-root, .MuiButton-root, .MuiInputBase-root, .message-text-ar
 .block-sticker .block-content, .block-banner .block-content { overflow: visible; }
 .w-sticker, .w-sticker text { overflow: visible; }
 .block[data-block='text-scrolling-text'] .block-content { overflow: hidden; }
+
+/* Rounded layout */
+.dashboard { background: var(--sc-rail); }
+.sidebar-grid, .user-list-grid, .messages-grid, .send-messages-grid { overflow: hidden; }
+.sidebar-grid, .user-list-grid { border-radius: var(--sc-radius); }
+.messages-grid { border-radius: var(--sc-radius) var(--sc-radius) 0 0; }
+.send-messages-grid { border-radius: 0 0 var(--sc-radius) var(--sc-radius); }
+@media (min-width: 900px) { .grid-container { box-sizing: border-box; padding: 8px; column-gap: 8px; } }
+.emoji-mart, .MuiMenu-paper, .prettyprint, .chat-media, .gif-grid img, .screen-shares video { border-radius: var(--sc-radius) !important; }
+.channel-item { margin: 2px 8px; width: auto !important; }
+.message { border-radius: var(--sc-radius); }
+.server-icon svg, .home-icon svg { border-radius: 30%; }
+input:not([type='range']):not([type='checkbox']):not([type='color']):not([type='file']), textarea, select, button.swatch { border-radius: var(--sc-radius); }
+::-webkit-scrollbar-thumb { border-radius: 999px; }
+
+.screen-shares { position: fixed; top: 70px; right: 16px; z-index: 1150; width: 46vw; max-width: 640px; max-height: calc(100vh - 160px); overflow-y: auto; padding: 8px; background: var(--sc-rail); color: var(--sc-text); border: 1px solid var(--sc-accent); border-radius: var(--sc-radius); font: 13px var(--sc-font), sans-serif; }
+.screen-shares video { width: 100%; background: #000; display: block; }
+.screen-shares button { margin-left: 8px; border: 0; border-radius: 999px; padding: 3px 10px; cursor: pointer; background: var(--sc-accent); color: #fff; }
+.screen-shares.hidden { width: auto; }
+@media (max-width: 600px) { .screen-shares { left: 8px; right: 8px; width: auto; } }
