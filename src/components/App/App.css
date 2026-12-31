@@ -468,9 +468,12 @@ body {
 
 .music-panel {
   position: fixed;
-  right: 12px;
-  bottom: 90px;
-  width: 320px;
+  left: 76px;
+  bottom: 130px;
+  width: 280px;
+  box-sizing: border-box;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
   max-width: calc(100vw - 24px);
   padding: 8px;
   z-index: 1100;
@@ -513,4 +516,19 @@ body {
 .music-results {
   max-height: 220px;
   overflow-y: auto;
+}
+
+.music-panel.closed {
+  display: none;
+}
+
+.music-head {
+  justify-content: space-between;
+}
+
+@media (max-width: 600px) {
+  .music-panel {
+    left: 8px;
+    bottom: 90px;
+  }
 }

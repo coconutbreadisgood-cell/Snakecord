@@ -13,6 +13,7 @@ import {
   SearchResult,
   togglePlay
 } from '../../lib/music';
+import { ui } from '../../lib/store';
 
 declare var window: any;
 
@@ -38,6 +39,7 @@ export default function MusicPlayer() {
   const [results, setResults] = useState([] as SearchResult[]);
   const [searching, setSearching] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
+  const { musicOpen } = ui.useValue();
   const player = useRef<any>(null);
   const loaded = useRef('');
 
@@ -101,6 +103,10 @@ export default function MusicPlayer() {
 
   useEffect(follow, [ready, music]);
 
+  useEffect(() => {
+    if (!voice.channelId) ui.set({ musicOpen: false });
+  }, [voice.channelId]);
+
   if (!voice.channelId) return null;
 
   // A link is added straight away; anything else is a search
@@ -132,48 +138,61 @@ export default function MusicPlayer() {
     setLink('');
   };
 
+  // While a song plays the video stays on screen (YouTube requires it), even when the panel is closed
   return (
-    <Paper className="music-panel">
+    <Paper className={`music-panel ${musicOpen ? '' : track ? 'mini' : 'closed'}`}>
+      {musicOpen && (
+        <div className="music-row music-head">
+          <Typography variant="subtitle2">What we are listening to</Typography>
+          <Button size="small" onClick={() => ui.set({ musicOpen: false })}>
+            Close
+          </Button>
+        </div>
+      )}
       <div ref={holder} />
-      <div className="music-row">
-        <TextField
-          id="music-link"
-          placeholder="Search a song or paste a link"
-          value={link}
-          onChange={e => setLink(e.target.value)}
-          onKeyPress={e => e.key === 'Enter' && handleAdd()}
-          autoComplete="off"
-          fullWidth
-        />
-        <Button onClick={handleAdd} disabled={searching}>
-          {parseVideoId(link) ? 'Add' : 'Search'}
-        </Button>
-      </div>
-      {results.length > 0 && (
-        <div className="music-results">
+      {musicOpen && (
+        <React.Fragment>
           <div className="music-row">
-            <Typography variant="caption">Results from YouTube</Typography>
-            <Button onClick={() => setResults([])}>Close</Button>
+            <TextField
+              id="music-link"
+              placeholder="Search a song or paste a link"
+              value={link}
+              onChange={e => setLink(e.target.value)}
+              onKeyPress={e => e.key === 'Enter' && handleAdd()}
+              autoComplete="off"
+              fullWidth
+            />
+            <Button onClick={handleAdd} disabled={searching}>
+              {parseVideoId(link) ? 'Add' : 'Search'}
+            </Button>
           </div>
-          <List dense>
-            {results.map(result => (
-              <ListItem button key={result.videoId} onClick={() => handlePick(result)}>
-                <ListItemText primary={result.title} secondary={result.channel} />
-              </ListItem>
-            ))}
-          </List>
-        </div>
+          {results.length > 0 && (
+            <div className="music-results">
+              <div className="music-row">
+                <Typography variant="caption">Results from YouTube</Typography>
+                <Button onClick={() => setResults([])}>Hide results</Button>
+              </div>
+              <List dense>
+                {results.map(result => (
+                  <ListItem button key={result.videoId} onClick={() => handlePick(result)}>
+                    <ListItemText primary={result.title} secondary={result.channel} />
+                  </ListItem>
+                ))}
+              </List>
+            </div>
+          )}
+          {track && track.title && <Typography variant="body2">{track.title}</Typography>}
+          {track && (
+            <div className="music-row">
+              <Button onClick={togglePlay}>{music.playing ? 'Pause' : 'Play'}</Button>
+              <Button onClick={() => nextTrack(track.key)}>Skip</Button>
+              <Button onClick={follow}>Sync</Button>
+              {music.queue.length > 1 && <Typography variant="caption">{music.queue.length - 1} up next</Typography>}
+            </div>
+          )}
+          {message && <Typography variant="caption">{message}</Typography>}
+        </React.Fragment>
       )}
-      {track && track.title && <Typography variant="body2">{track.title}</Typography>}
-      {track && (
-        <div className="music-row">
-          <Button onClick={togglePlay}>{music.playing ? 'Pause' : 'Play'}</Button>
-          <Button onClick={() => nextTrack(track.key)}>Skip</Button>
-          <Button onClick={follow}>Sync</Button>
-          {music.queue.length > 1 && <Typography variant="caption">{music.queue.length - 1} up next</Typography>}
-        </div>
-      )}
-      {message && <Typography variant="caption">{message}</Typography>}
     </Paper>
   );
 }

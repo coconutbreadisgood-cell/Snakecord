@@ -19,6 +19,7 @@ import { getInviteCode, isServerAdmin } from '../../lib/api';
 import { getVoiceState, getVolume, joinVoice, leaveVoice, onVoiceChange, setVolume } from '../../lib/voice';
 import { StoreState } from '../../reducers';
 import { ui } from '../../lib/store';
+import { getMusicState, onMusicChange } from '../../lib/music';
 import UserAvatar, { UserName } from '../Profile/UserAvatar';
 
 interface ChannelListProps {
@@ -47,6 +48,9 @@ export default function ChannelList(props: ChannelListProps) {
   const [voice, setVoice] = useState(getVoiceState());
 
   useEffect(() => onVoiceChange(setVoice), []);
+  const [music, setMusic] = useState(getMusicState());
+  useEffect(() => onMusicChange(setMusic), []);
+  const playing = music.queue[0];
 
   useEffect(() => {
     if (voice.error) handleSnackMessage(voice.error, false); // eslint-disable-next-line
@@ -184,6 +188,19 @@ export default function ChannelList(props: ChannelListProps) {
                     )}
                   </div>
                 ))}
+                <button
+                  type="button"
+                  className="music-button"
+                  onClick={() => {
+                    ui.set({ musicOpen: !ui.get().musicOpen });
+                    if (setDrawerVisible) setDrawerVisible(false);
+                  }}
+                >
+                  <span role="img" aria-label="music">
+                    🎵
+                  </span>{' '}
+                  {playing ? `Listening to: ${playing.title || 'a song from a link'}` : 'What we listening to?'}
+                </button>
               </div>
             )}
           </React.Fragment>

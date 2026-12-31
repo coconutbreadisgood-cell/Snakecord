@@ -45,4 +45,4 @@ export const save = (key: string, value: any) => {
   }
 };
 
-export const ui = createValue({ settingsOpen: false });
+export const ui = createValue({ settingsOpen: false, musicOpen: false });

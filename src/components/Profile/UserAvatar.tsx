@@ -44,8 +44,8 @@ export function ProfileEffect({ effect }: { effect?: string }) {
           key={i}
           style={{
             position: 'absolute',
-            left: `${(i * 37) % 100}%`,
-            top: `${(i * 53) % 90}%`,
+            left: `${4 + ((i * 37) % 84)}%`,
+            top: `${12 + ((i * 53) % 72)}%`,
             animation: `sc-float ${2 + (i % 4)}s ${i / 7}s infinite, sc-pulse ${1.5 + (i % 3)}s infinite`
           }}
         >
